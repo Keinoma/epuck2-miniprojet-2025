@@ -5,20 +5,52 @@
 #define TIMER_CLOCK         84000000    // APB1 clock
 #define PRESCALER_TIM7      8400        // timer frequency: 10kHz
 #define COUNTER_MAX_TIM7    10000       // timer max counter -> 1Hz
+#define PRESCALER_TIM4		900000		//timer freq entre 80Hz et 100Hz
+#define COUNTER_MAX_TIM4	100			//lol j'suis vrm pas sûr là
 
 void timer7_start(void)
 {
-    // Enable TIM7 clock
+   /* // Enable TIM7, TIM4 clock
     RCC->APB1ENR |= RCC_APB1ENR_TIM7EN;
+		RCC->APB1ENR |= RCC_APB1ENR_TIM4EN;
 
     // Enable TIM7 interrupt vector
     NVIC_EnableIRQ(TIM7_IRQn);
 
-    // Configure TIM7
+    // Configure TIM7, TIM4
     TIM7->PSC = PRESCALER_TIM7 - 1;      // Note: final timer clock  = timer clock / (prescaler + 1)
     TIM7->ARR = COUNTER_MAX_TIM7 - 1;    // Note: timer reload takes 1 cycle, thus -1
     TIM7->DIER |= TIM_DIER_UIE;          // Enable update interrupt
     TIM7->CR1 |= TIM_CR1_CEN;            // Enable timer
+		TIM4->PSC = PRESCALER_TIM4 - 1;   // Note: final timer clock  = timer clock / (prescaler + 1)
+		TIM4->ARR = COUNTER_MAX_TIM4 - 1; // Note: timer reload takes 1 cycle, thus -1
+
+	// enable TIM4
+	TIM4->CR1 |= TIM_CR1_CEN;*/
+
+/////////////////////////////////////////////////////////////////////////////////////
+// 1. Activer l'horloge pour GPIOB et TIM4
+RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+RCC->APB1ENR |= RCC_APB1ENR_TIM4EN;
+
+// 2. Configurer PB9 en alternate function (AF2 pour TIM4_CH3)
+GPIOB->MODER &= ~(3 << (9 * 2));       // Efface les bits
+GPIOB->MODER |= (2 << (9 * 2));        // Mode AF
+GPIOB->AFR[1] |= (2 << (1 * 4));       // AF2 sur PB9
+
+// 3. Configurer le timer TIM4 pour le PWM
+TIM4->CCMR2 &= ~TIM_CCMR2_OC3M;        // Efface la config précédente
+TIM4->CCMR2 |= (6 << TIM_CCMR2_OC3M_Pos); // PWM mode 1
+TIM4->CCMR2 |= TIM_CCMR2_OC3PE;        // Active le preload
+
+// 4. Définir la période et le rapport cyclique
+TIM4->PSC = 84 - 1;                    // Prescaler pour 1 MHz (avec une clock à 84 MHz)
+TIM4->ARR = 1000 - 1;                  // Période : 1 kHz
+TIM4->CCR3 = 500;                      // Rapport cyclique à 50%
+
+// 5. Activer la sortie et démarrer le timer
+TIM4->CCER |= TIM_CCER_CC3E;           // Active la sortie sur le canal 3
+TIM4->CR1 |= TIM_CR1_CEN;              // Démarre le timer
 }
 
 /*
