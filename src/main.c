@@ -67,7 +67,8 @@ static THD_FUNCTION(ThdFrontLed, arg) {
     while(1){
         time = chVTGetSystemTime();
         palTogglePad(GPIOD, GPIOD_LED_FRONT);
-        chThdSleepUntilWindowed(time, time + MS2ST(10));
+        chThdSleepUntilWindowed(time, time + MS2ST(200)); 
+        //MS2ST convertit us en tcks système
     }
 }
 
@@ -83,27 +84,27 @@ static THD_FUNCTION(ThdBodyLed, arg) {
         /*
         *   1st case :  pause the thread during 500ms
         */
-        chThdSleepMilliseconds(500);
+        //chThdSleepMilliseconds(200);
 
         /*
         *   2nd case :  make the thread work during the 500ms
         */
 
         // //about 500ms at 168MHz
-        // for(uint32_t i = 0 ; i < 21000000 ; i++){
+        //for(uint32_t i = 0 ; i < 21000000 ; i++){
         //     __asm__ volatile ("nop");
-        // }
+        //}
 
         /*
         *   3rd case :  make the thread work during the 500ms
         *               and block the preemption
         */
 
-        // chSysLock();
-        // for(uint32_t i = 0 ; i < 21000000 ; i++){
-        //     __asm__ volatile ("nop");
-        // }
-        // chSysUnlock();
+        //chSysLock();
+        //for(uint32_t i = 0 ; i < 21000000 ; i++){
+        //   __asm__ volatile ("nop");
+        //}
+        //chSysUnlock();
     }
 }
 
@@ -152,8 +153,9 @@ int main(void)
     /*
     *   TASKS 3,4,5,6,7 : UNDERSTANDING THREADS ON CHIBIOS
     */
-    //chThdCreateStatic(waThdFrontLed, sizeof(waThdFrontLed), NORMALPRIO, ThdFrontLed, NULL);
-    //chThdCreateStatic(waThdBodyLed, sizeof(waThdBodyLed), NORMALPRIO, ThdBodyLed, NULL);
+    chThdCreateStatic(waThdFrontLed, sizeof(waThdFrontLed), NORMALPRIO, ThdFrontLed, NULL);
+    chThdSleepMilliseconds(3000);
+    chThdCreateStatic(waThdBodyLed, sizeof(waThdBodyLed), NORMALPRIO, ThdBodyLed, NULL);
 
     //to change the priority of the thread invoking the function. The main function in this case
     //chThdSetPriority(NORMALPRIO+2);

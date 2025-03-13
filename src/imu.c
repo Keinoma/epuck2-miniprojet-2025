@@ -97,9 +97,21 @@ void imu_stop(void) {
 
 void imu_compute_offset(messagebus_topic_t * imu_topic, uint16_t nb_samples){
 
-    /*
-    *   TASK 9 : TO COMPLETE
-    */
+
+	for(uint16_t i=0 ; i<nb_samples ; i++){
+    	messagebus_topic_wait(imu_topic, &imu_values, sizeof(imu_values));
+
+		for(uint16_t i=0 ; i<2 ; i++){
+			imu_values.acc_offset[i] += imu_values.acc_raw[i];
+			imu_values.gyro_offset[i] += imu_values.gyro_raw[i];
+		}
+	}
+
+	for(uint16_t i=0 ; i<2 ; i++){
+		imu_values.acc_offset[i] = imu_values.acc_offset[i]/nb_samples;
+		imu_values.gyro_offset[i] = imu_values.gyro_offset[i]/nb_samples;
+	}
+
 }
 
 int16_t get_acc(uint8_t axis) {

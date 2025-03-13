@@ -21,7 +21,7 @@ typedef struct {
     int16_t acc_filtered[NB_AXIS];
     int16_t gyro_filtered[NB_AXIS];
     uint8_t status;
-} imu_msg_t;
+} imu_msg_t;  //c le nom de la struct
 
  /**
  * @brief   Starts the Inertial Motion Unit (IMU) publisher.
