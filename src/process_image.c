@@ -24,14 +24,17 @@ static THD_FUNCTION(CaptureImage, arg) {
 	dcmi_enable_double_buffering();
 	dcmi_set_capture_mode(CAPTURE_ONE_SHOT); ///////////////////sinon, se met en mode set_stream
 	dcmi_prepare();
+	systime_t laps_de_temps;
 
     while(1){
         //starts a capture
+		laps_de_temps = chVTGetSystemTime();
 		dcmi_capture_start();
 		//waits for the capture to be done
 		wait_image_ready();
 		//signals an image has been captured
 		chBSemSignal(&image_ready_sem);
+		laps_de_temps = (chVTGetSystemTime() - laps_de_temps);
     }
 }
 
