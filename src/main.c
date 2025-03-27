@@ -92,21 +92,9 @@ int main(void){
         uint16_t size = ReceiveInt16FromComputer((BaseSequentialStream *) &SD3, bufferCmplxInput, FFT_SIZE);
 
         if(size == FFT_SIZE){
-            //doFFT_optimized(FFT_SIZE, bufferCmplxInput);
+            doFFT_optimized(FFT_SIZE, bufferCmplxInput);
 
-            static complex_float vrai[FFT_SIZE];
-            for(int i=0 ; i<(FFT_SIZE) ; i++){
-                vrai[i].real = bufferCmplxInput[2*i];
-                vrai[i].imag = bufferCmplxInput[2*i + 1];
-            }
-            doFFT_c(FFT_SIZE, vrai);
-
-            static float vrai_v2[FFT_SIZE*2];
-            for(int i=0 ; i<(FFT_SIZE*2) ; i++){
-                vrai_v2[2*i]=vrai[i].real ;
-                vrai_v2[2*i + 1]=vrai[i].imag;
-            }
-            arm_cmplx_mag_f32(vrai_v2, bufferOutput, FFT_SIZE);
+            arm_cmplx_mag_f32(bufferCmplxInput, bufferOutput, FFT_SIZE);
 
             SendFloatToComputer((BaseSequentialStream *) &SD3, bufferOutput, FFT_SIZE);
         }
