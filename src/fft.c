@@ -90,6 +90,8 @@ void doFFT_optimized(uint16_t size, float* complex_buffer){
 /*
 *	Wrapper to call the non optimized FFT function
 */
+
+
 void doFFT_c(uint16_t size, complex_float* complex_buffer){
 	fft_c(size, complex_buffer, +1.);
 }
