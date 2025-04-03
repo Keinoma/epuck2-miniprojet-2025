@@ -10,6 +10,9 @@
 #include <camera/po8030.h>
 #include <chprintf.h>
 
+//test branch 2
+//test
+
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
 #include <spi_comm.h>
