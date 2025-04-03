@@ -16,7 +16,7 @@
 #include "communications.h"
 
 //uncomment to send the FFTs results from the real microphones
-//#define SEND_FROM_MIC
+#define SEND_FROM_MIC
 
 //uncomment to use double buffering to send the FFT to the computer
 #define DOUBLE_BUFFERING
@@ -92,6 +92,7 @@ int main(void){
         uint16_t size = ReceiveInt16FromComputer((BaseSequentialStream *) &SD3, bufferCmplxInput, FFT_SIZE);
 
         if(size == FFT_SIZE){
+
             doFFT_optimized(FFT_SIZE, bufferCmplxInput);
 
             arm_cmplx_mag_f32(bufferCmplxInput, bufferOutput, FFT_SIZE);

@@ -4,9 +4,9 @@
 typedef enum {
 	//2 times FFT_SIZE because these arrays contain complex numbers (real + imaginary)
 	LEFT_CMPLX_INPUT = 0,
-	RIGHT_CMPLX_INPUT,
-	FRONT_CMPLX_INPUT,
-	BACK_CMPLX_INPUT,
+	RIGHT_CMPLX_INPUT= 0,
+	FRONT_CMPLX_INPUT= 0,
+	BACK_CMPLX_INPUT= 0,
 	//Arrays containing the computed magnitude of the complex numbers
 	LEFT_OUTPUT,
 	RIGHT_OUTPUT,

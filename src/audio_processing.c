@@ -36,13 +36,52 @@ static float micBack_output[FFT_SIZE];
 */
 void processAudioData(int16_t *data, uint16_t num_samples){
 
-	/*
-	*
-	*	We get 160 samples per mic every 10ms
-	*	So we fill the samples buffers to reach
-	*	1024 samples, then we compute the FFTs.
-	*
-	*/
+	static int send = 0;
+	static int val_max = 0;
+	static int tempo = 0;
+	for(int i=0 ; i<num_samples ; i++){
+
+		//ici on a tempo = 0
+		micLeft_cmplx_input[tempo] = (float)data[i];
+		micRight_cmplx_input[tempo] = (float)data[i+1];
+		micFront_cmplx_input[tempo] = (float)data[i+2];
+		micBack_cmplx_input[tempo] = (float)data[i+3];
+		tempo++;
+
+		//ici on a tempo = 1
+		micLeft_cmplx_input[tempo] = 0;
+		micRight_cmplx_input[tempo] = 0;
+		micFront_cmplx_input[tempo] = 0;
+		micBack_cmplx_input[tempo] = 0;
+		tempo++;
+
+		if(tempo>=(2*FFT_SIZE)){
+			//va break de la boucle for
+			break;  
+		}
+
+		if(tempo>=(2*FFT_SIZE)){
+			doFFT_optimized(FFT_SIZE, micLeft_cmplx_input);
+			doFFT_optimized(FFT_SIZE, micRight_cmplx_input);
+			doFFT_optimized(FFT_SIZE, micFront_cmplx_input);
+			doFFT_optimized(FFT_SIZE, micBack_cmplx_input);
+
+			arm_cmplx_mag_f32(micLeft_cmplx_input, micLeft_output, FFT_SIZE);
+			arm_cmplx_mag_f32(micRight_cmplx_input, micRight_output, FFT_SIZE);
+			arm_cmplx_mag_f32(micFront_cmplx_input, micFront_output, FFT_SIZE);
+			arm_cmplx_mag_f32(micBack_cmplx_input, micBack_output, FFT_SIZE);
+
+			if(send >8){
+
+				// peut que envoyer 10 samples -> donc samples 0 à 9 -> donc dès que >8
+				chBSemSignal(&sendToComputer_sem);
+				send = 0;
+			}
+
+			tempo = 0;
+			send++;
+		}
+	}
 
 }
 
