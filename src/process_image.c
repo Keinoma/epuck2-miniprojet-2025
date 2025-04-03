@@ -33,7 +33,8 @@ uint16_t extract_line_width(uint8_t *buffer){
 	static uint16_t last_width = PXTOCM/GOAL_DISTANCE;
 
 	//performs an average
-	for(uint16_t i = 0 ; i < IMAGE_BUFFER_SIZE ; i++){
+
+	for(uint16_t i = 0 ; i < IMAGE_BUFFER_SIZE ; i++){ //le i de la boucle for ≠ le i de la fonction (l.29)
 		mean += buffer[i];
 	}
 	mean /= IMAGE_BUFFER_SIZE;
@@ -41,7 +42,7 @@ uint16_t extract_line_width(uint8_t *buffer){
 	do{
 		wrong_line = 0;
 		//search for a begin
-		while(stop == 0 && i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE))
+		while(stop == 0 && i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE)) //i de la fonction (l.29)
 		{ 
 			//the slope must at least be WIDTH_SLOPE wide and is compared
 		    //to the mean of the image

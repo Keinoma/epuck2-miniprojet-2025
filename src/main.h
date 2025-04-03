@@ -24,9 +24,19 @@ extern "C" {
 #define KI 						3.5f	//must not be zero
 #define MAX_SUM_ERROR 			(MOTOR_SPEED_LIMIT/KI)
 
+//constantes adri
+#define V                       8 //[cm/s]
+#define VANGU                   133 //[°/s]
+
 //RGB LED used for interaction with plotImage Python code
 #define USED_RGB_LED            LED4
 #define INTENSITY_RGB_LED       10
+
+typedef struct{
+    uint8_t dist; //en cm
+    uint8_t rotation; // en °
+}chemin;
+
 
 /** Robot wide IPC bus. */
 extern messagebus_t bus;
