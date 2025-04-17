@@ -12,6 +12,10 @@
 
 static float distance_cm = 0;
 static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
+	
+static uint32_t intensities[3] = {0, 0, 0};// 32 car pire des cas: intensité vert=[111111] pendant 640 bits <=> (2^7-1)*640 <=> 17bits needed
+static uint8_t max_3_intensities = 0;
+
 
 // Extracts only the red pixels by default
 // But the color can be changed with plotImage Python code
@@ -25,7 +29,14 @@ static BSEMAPHORE_DECL(image_ready_sem, TRUE);
  *  Returns 0 if line not found
  */
 
-uint8_t max3 (uint16_t tab[]){
+uint32_t vabs_32b(uint32_t x, uint32_t y){
+	if(((x-y)>>7) == 1){
+		return (y-x);
+	}
+	return (x-y);
+}
+
+uint8_t max3(uint32_t tab[]){
 	if(tab[0]>tab[1] && tab[0]>tab[2])
 	{
 		return 0;
@@ -43,6 +54,39 @@ uint8_t max3 (uint16_t tab[]){
 	}
 
 }
+
+void moyenne_intensities(uint16_t nb_pixels){ //ATTENTION, nb tot de pixels vaut max (2^7 - 1)
+
+	intensities[0] = (intensities[0]/nb_pixels);
+	intensities[1] = (intensities[1]/nb_pixels);
+	intensities[2] = (intensities[2]/nb_pixels);
+}
+
+void annule_intensities(void){ //ATTENTION, nb tot de pixels vaut max (2^7 - 1)
+
+	intensities[0] = 0;
+	intensities[1] = 0;
+	intensities[2] = 0;
+}
+
+bool probably_white(void){
+
+	if((intensities[0] >= SEUIL_RED) && (intensities[1] >= SEUIL_GREEN) && (intensities[2] >= SEUIL_BLUE)){
+		return true;
+	}
+	return false;
+}
+
+bool probably_flou(void){
+
+	if( (vabs_32b(intensities[0], intensities[1]) <= SEUIL_DIFFERENCE) 
+		&& (vabs_32b(intensities[0], intensities[2]) <= SEUIL_DIFFERENCE) 
+		&& (vabs_32b(intensities[1], intensities[2]) <= SEUIL_DIFFERENCE) ){
+		return true;
+	}
+	return false;
+}
+
 uint16_t extract_line_width(uint8_t *buffer){
 
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
@@ -153,12 +197,6 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 	uint8_t *img_buff_ptr;
 	uint8_t image[IMAGE_BUFFER_SIZE] = {0};
-	
-	uint16_t intensities[3] = {0, 0, 0};
-	uint16_t scores[3] = {0, 0, 0};
-	uint8_t max_3_intensities = 0;
-	uint8_t max_3_scores = 0;
-
 	uint16_t lineWidth = 0;
 
 	bool send_to_computer = true;
@@ -201,28 +239,19 @@ static THD_FUNCTION(ProcessImage, arg) {
 			case DETECT_BIGGEST_INTENSITY:
 				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
 
-					intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
-					intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-					intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-
+					intensities[0] += (uint8_t)img_buff_ptr[i] & 0xF8;
+					intensities[1] += (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+					intensities[2] += ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+				}
+				moyenne_intensities(IMAGE_BUFFER_SIZE);
+				
+				if(probably_white()){
+					chprintf((BaseSequentialStream *) &SD3, "\n\n-----WHITE----\n\n");		
+				}else if(probably_flou()){
+					chprintf((BaseSequentialStream *) &SD3, "\n\n------------FLOU\n\n", intensities[0]);
+				}else{
 					max_3_intensities = max3(intensities);
 					switch(max_3_intensities){
-						case 8:
-							break;
-						case 0:
-							scores[0]++;
-							break;
-						case 1:
-							scores[1]++;
-							break;
-						case 2:
-							scores[2]++;
-							break;
-					}
-				}
-
-				max_3_scores = max3(scores);
-				switch(max_3_scores){
 						case 8:
 							chprintf((BaseSequentialStream *) &SD3, "\n\n erreur dans boucle for \n\n");
 							break;
@@ -236,9 +265,9 @@ static THD_FUNCTION(ProcessImage, arg) {
 							chprintf((BaseSequentialStream *) &SD3, "\n\n				 BLUE \n\n");
 							break;
 					}
-					scores[0] = 0;
-					scores[1] = 0;
-					scores[2] = 0;
+					annule_intensities();
+				}
+		chThdSleepMilliseconds(200);
 		}
 
 		//search for a line in the image and gets its width in pixels
