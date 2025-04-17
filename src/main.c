@@ -7,6 +7,7 @@
 #include <memory_protection.h>
 #include <chprintf.h>
 
+#include <leds.h>
 #include <sdio.h>
 #include <audio/play_sound_file.h>
 #include <audio/play_melody.h>
@@ -65,6 +66,8 @@ int main(void)
 	mpu_init();
 
 	serial_start();
+	
+	spi_comm_start();
 
     dac_start();
     sdio_start();
@@ -86,24 +89,57 @@ int main(void)
 				break;
 			case '2':
 				playSoundFile("china.wav", SF_FORCE_CHANGE);;
+				//make all the rgb leds red
+				for (size_t i = 0; i < 165; i++)
+				{
+					set_rgb_led(LED2, 100, 0, 0);
+					set_rgb_led(LED4, 100, 0, 0);
+					set_rgb_led(LED6, 100, 0, 0);
+					set_rgb_led(LED8, 100, 0, 0);
+
+					chThdSleepMilliseconds(100);
+
+					set_rgb_led(LED2, 0, 0, 0);
+					set_rgb_led(LED4, 0, 0, 0);
+					set_rgb_led(LED6, 0, 0, 0);
+					set_rgb_led(LED8, 0, 0, 0);
+
+					chThdSleepMilliseconds(100);
+				}
 				break;
 			case '3':
-				playSoundFile("russia.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("russia.wav", SF_FORCE_CHANGE);;
+				for (size_t i = 0; i < 165; i++)
+				{
+					set_rgb_led(LED2, 100, 0, 0);
+					set_rgb_led(LED4, 0, 0, 100);
+					set_rgb_led(LED6, 100, 100, 100);
+					set_rgb_led(LED8, 0, 0, 0);
+
+					chThdSleepMilliseconds(100);
+
+					set_rgb_led(LED2, 0, 0, 0);
+					set_rgb_led(LED4, 0, 0, 0);
+					set_rgb_led(LED6, 0, 0, 0);
+					set_rgb_led(LED8, 0, 0, 0);
+
+					chThdSleepMilliseconds(100);
+				}
 				break;
 			case '4':
 				playSoundFile("russia-anthem.wav", SF_FORCE_CHANGE);;
 				break;
 			case '5':
-				playSoundFile("iran.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("iran.wav", SF_FORCE_CHANGE);;
 				break;
 			case '6':
-				playSoundFile("greenland.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("greenland.wav", SF_FORCE_CHANGE);;
 				break;
 			case '7':
-				playSoundFile("2024-1-32kHz.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("2024-1-32kHz.wav", SF_FORCE_CHANGE);;
 				break;
 			case '8':
-				playSoundFile("2024-1-stereo.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("2024-1-stereo.wav", SF_FORCE_CHANGE);;
 				break;
 			case 'M':
                 setSoundFileVolume(VOLUME_MAX);
