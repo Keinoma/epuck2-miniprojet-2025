@@ -74,9 +74,9 @@ int main(void)
     chThdSleepMilliseconds(200);
     setSoundFileVolume(VOLUME_MAX);
 
-	displayHelp();
+	/*displayHelp();
 
-    /* Infinite loop: used here for handling control commands sent from SerialMonitor terminal */
+    //Infinite loop: used here for handling control commands sent from SerialMonitor terminal 
     while (1) {
 		// read control commands
         volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
@@ -123,7 +123,24 @@ int main(void)
 		}
     	//waits 0.2 second
 		chThdSleepMilliseconds(200);
-    }
+    }*/
+
+	while(1){
+		volatile uint8_t ma_commande = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+		switch (ma_commande) {
+			case '1':
+				chprintf((BaseSequentialStream *) &SD3, "rouge");
+				break;
+			case '2':
+				chprintf((BaseSequentialStream *) &SD3, "vert");
+				break;
+			case '3':
+				chprintf((BaseSequentialStream *) &SD3, "bleu");
+				break;
+			}
+    	//waits 0.2 second
+		chThdSleepMilliseconds(200);
+   }
 }
 
 #define STACK_CHK_GUARD 0xe2dee396
