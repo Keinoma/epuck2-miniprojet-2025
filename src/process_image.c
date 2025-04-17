@@ -24,6 +24,25 @@ static BSEMAPHORE_DECL(image_ready_sem, TRUE);
  *  Returns the line's width extracted from the image buffer given
  *  Returns 0 if line not found
  */
+
+uint8_t max3 (uint16_t tab[]){
+	if(tab[0]>tab[1] && tab[0]>tab[2])
+	{
+		return 0;
+	}
+	else if (tab[1]>tab[0] && tab[1]>tab[2])
+	{
+		return 1;
+	}
+	else if (tab[2]>tab[0] && tab[2]>tab[1])
+	{
+		return 2;
+	}
+	else{
+		return 8; //il y a une égalité OU une erreur de calcul
+	}
+
+}
 uint16_t extract_line_width(uint8_t *buffer){
 
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
@@ -134,6 +153,12 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 	uint8_t *img_buff_ptr;
 	uint8_t image[IMAGE_BUFFER_SIZE] = {0};
+	
+	uint16_t intensities[3] = {0, 0, 0};
+	uint16_t scores[3] = {0, 0, 0};
+	uint8_t max_3_intensities = 0;
+	uint8_t max_3_scores = 0;
+
 	uint16_t lineWidth = 0;
 
 	bool send_to_computer = true;
@@ -173,6 +198,47 @@ static THD_FUNCTION(ProcessImage, arg) {
 					image[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 				}
 				break;
+			case DETECT_BIGGEST_INTENSITY:
+				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+
+					intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
+					intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+					intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+
+					max_3_intensities = max3(intensities);
+					switch(max_3_intensities){
+						case 8:
+							break;
+						case 0:
+							scores[0]++;
+							break;
+						case 1:
+							scores[1]++;
+							break;
+						case 2:
+							scores[2]++;
+							break;
+					}
+				}
+
+				max_3_scores = max3(scores);
+				switch(max_3_scores){
+						case 8:
+							chprintf((BaseSequentialStream *) &SD3, "\n\n erreur dans boucle for \n\n");
+							break;
+						case 0:
+							chprintf((BaseSequentialStream *) &SD3, "\n\n RED \n\n");
+							break;
+						case 1:
+							chprintf((BaseSequentialStream *) &SD3, "\n\n 		GREEN \n\n");
+							break;
+						case 2:
+							chprintf((BaseSequentialStream *) &SD3, "\n\n				 BLUE \n\n");
+							break;
+					}
+					scores[0] = 0;
+					scores[1] = 0;
+					scores[2] = 0;
 		}
 
 		//search for a line in the image and gets its width in pixels
@@ -185,7 +251,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 		if(send_to_computer){
 			//sends to the computer the image
-			SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
+			//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
 		}
 		//invert the bool
 		send_to_computer = !send_to_computer;

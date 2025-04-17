@@ -33,7 +33,6 @@ static void serial_start(void)
 	    0,
 	    0,
 	};
-
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
@@ -83,6 +82,10 @@ int main(void)
 			case 'B':
 			case 'b':
 				select_color_detection(BLUE_COLOR);
+				break;
+			case 'D':
+			case 'd':
+				select_color_detection(DETECT_BIGGEST_INTENSITY);
 				break;
 			case 'M':
 			case 'm':

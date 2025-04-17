@@ -11,6 +11,7 @@ typedef enum {
 	RED_COLOR,
 	GREEN_COLOR,
 	BLUE_COLOR,
+	DETECT_BIGGEST_INTENSITY,
 } color_detection_t;
 
 
@@ -18,5 +19,6 @@ float get_distance_cm(void);
 uint16_t get_line_position(void);
 void process_image_start(void);
 void select_color_detection(color_detection_t choice_detect_color);
+uint8_t max3 (uint16_t tab[]);
 
 #endif /* PROCESS_IMAGE_H */
