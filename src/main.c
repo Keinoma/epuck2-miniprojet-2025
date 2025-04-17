@@ -85,19 +85,19 @@ int main(void)
 				playSoundFile("2023-G16-1.wav", SF_WAIT_AND_CHANGE);;
 				break;
 			case '2':
-				playSoundFile("2023-G16-2.wav", SF_FORCE_CHANGE);;
+				playSoundFile("china.wav", SF_FORCE_CHANGE);;
 				break;
 			case '3':
-				playSoundFile("2024-1.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("russia.wav", SF_WAIT_AND_CHANGE);;
 				break;
 			case '4':
-				playSoundFile("2024-1-24PCM.wav", SF_FORCE_CHANGE);;
+				playSoundFile("russia-anthem.wav", SF_FORCE_CHANGE);;
 				break;
 			case '5':
-				playSoundFile("2024-1-32PCM.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("iran.wav", SF_WAIT_AND_CHANGE);;
 				break;
 			case '6':
-				playSoundFile("2024-1-16kHz.wav", SF_WAIT_AND_CHANGE);;
+				playSoundFile("greenland.wav", SF_WAIT_AND_CHANGE);;
 				break;
 			case '7':
 				playSoundFile("2024-1-32kHz.wav", SF_WAIT_AND_CHANGE);;
