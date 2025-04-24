@@ -61,6 +61,7 @@ int main(void)
 
 	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
+	toogle_enabled_motors();
 
 	//stars the threads for the pi regulator and the processing of the image
 	pi_regulator_start();

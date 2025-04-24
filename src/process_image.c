@@ -25,7 +25,17 @@ static BSEMAPHORE_DECL(image_ready_sem, TRUE);
  *  Returns 0 if line not found
  */
 
-uint8_t max3 (uint16_t tab[]){
+static uint16_t intensities[3] = {0, 0, 0};
+static uint16_t mean_intensities[3] = {0, 0, 0}; 
+static uint8_t max_3_intensities = 0;
+
+static uint16_t scores[3] = {0, 0, 0};
+static uint16_t max_3_scores = 0; 	//fonctionne avec uint8_t
+									// mais "annonce_max_3" est fait pour array de uint16_t
+
+
+
+uint8_t max3 (uint16_t* tab){
 	if(tab[0]>tab[1] && tab[0]>tab[2])
 	{
 		return 0;
@@ -43,6 +53,40 @@ uint8_t max3 (uint16_t tab[]){
 	}
 
 }
+
+void nettoyage_de_printemps(void){
+
+	for(uint8_t i = 0 ; i<3 ; i++){
+		intensities[i] = 0;
+		scores[i] = 0;
+		mean_intensities[i] = 0;
+	}
+	max_3_intensities = 0;
+	max_3_scores = 0;
+}
+
+void annonce_max_3(uint16_t* tab){
+	uint8_t max_3 = max3(tab);
+	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
+	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
+	chprintf((BaseSequentialStream *) &SD3, "				 BLUE %d\n", tab[2]);
+
+	switch(max_3){
+		case 8:
+			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
+			break;
+		case 0:
+			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n\n\n");
+			break;
+		case 1:
+			chprintf((BaseSequentialStream *) &SD3, "-----donc GREEN----- \n\n\n");
+			break;
+		case 2:
+			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n\n\n");
+			break;
+	}
+}
+
 uint16_t extract_line_width(uint8_t *buffer){
 
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
@@ -153,108 +197,102 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 	uint8_t *img_buff_ptr;
 	uint8_t image[IMAGE_BUFFER_SIZE] = {0};
-	
-	uint16_t intensities[3] = {0, 0, 0};
-	uint16_t scores[3] = {0, 0, 0};
-	uint8_t max_3_intensities = 0;
-	uint8_t max_3_scores = 0;
 
 	uint16_t lineWidth = 0;
 
 	bool send_to_computer = true;
 
     while(1){
-    	//waits until an image has been captured
-        chBSemWait(&image_ready_sem);
-		//gets the pointer to the array filled with the last image in RGB565    
-		img_buff_ptr = dcmi_get_last_image_ptr();
+		for(uint8_t j = 0; j<MEAN_BUFFER; j++){//boucle pour faire une moyenne de couleur sur 4 buffers
 
-		switch (detect_color) {
-			case RED_COLOR:
-				toggle_rgb_led(USED_RGB_LED, RED_LED, INTENSITY_RGB_LED);
-				//Extracts only the red pixels
-				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-					//extracts 5 MSbits of the MSbyte (First byte in big-endian format)
-					//takes nothing from the second byte
-					image[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
-				}
-				break;
-			case GREEN_COLOR:
-				toggle_rgb_led(USED_RGB_LED, GREEN_LED, INTENSITY_RGB_LED);
-				//Extracts only the green pixels
-				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-					//extracts 3 LSbits of the first byte and the 3 MSbits of second byte
-					image[i/2] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 )
-							   + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-				}
-				break;
-			case BLUE_COLOR:
-				toggle_rgb_led(USED_RGB_LED, BLUE_LED, INTENSITY_RGB_LED);
-				//Extracts only the blue pixels
-				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-					//extracts 5 LSbits of the LSByte (Second byte in big-endian format)
-					//and rescale to 8 bits
-					//takes nothing from the first byte
-					image[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-				}
-				break;
-			case DETECT_BIGGEST_INTENSITY:
-				for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+			//waits until an image has been captured
+			chBSemWait(&image_ready_sem);
+			//gets the pointer to the array filled with the last image in RGB565    
+			img_buff_ptr = dcmi_get_last_image_ptr();
 
-					intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
-					intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-					intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-
-					max_3_intensities = max3(intensities);
-					switch(max_3_intensities){
-						case 8:
-							break;
-						case 0:
-							scores[0]++;
-							break;
-						case 1:
-							scores[1]++;
-							break;
-						case 2:
-							scores[2]++;
-							break;
+			switch (detect_color) {
+				case RED_COLOR:
+					toggle_rgb_led(USED_RGB_LED, RED_LED, INTENSITY_RGB_LED);
+					//Extracts only the red pixels
+					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+						//extracts 5 MSbits of the MSbyte (First byte in big-endian format)
+						//takes nothing from the second byte
+						image[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
 					}
-				}
-
-				max_3_scores = max3(scores);
-				switch(max_3_scores){
-						case 8:
-							chprintf((BaseSequentialStream *) &SD3, "\n\n erreur dans boucle for \n\n");
-							break;
-						case 0:
-							chprintf((BaseSequentialStream *) &SD3, "\n\n RED \n\n");
-							break;
-						case 1:
-							chprintf((BaseSequentialStream *) &SD3, "\n\n 		GREEN \n\n");
-							break;
-						case 2:
-							chprintf((BaseSequentialStream *) &SD3, "\n\n				 BLUE \n\n");
-							break;
+					break;
+				case GREEN_COLOR:
+					toggle_rgb_led(USED_RGB_LED, GREEN_LED, INTENSITY_RGB_LED);
+					//Extracts only the green pixels
+					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+						//extracts 3 LSbits of the first byte and the 3 MSbits of second byte
+						image[i/2] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 )
+								+ (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
 					}
-					scores[0] = 0;
-					scores[1] = 0;
-					scores[2] = 0;
+					break;
+				case BLUE_COLOR:
+					toggle_rgb_led(USED_RGB_LED, BLUE_LED, INTENSITY_RGB_LED);
+					//Extracts only the blue pixels
+					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+						//extracts 5 LSbits of the LSByte (Second byte in big-endian format)
+						//and rescale to 8 bits
+						//takes nothing from the first byte
+						image[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+					}
+					break;
+				case DETECT_BIGGEST_INTENSITY:
+
+					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+						//RED
+						intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
+						mean_intensities[0] += (uint8_t)img_buff_ptr[i] & 0xF8;
+						//GREEN
+						intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+						mean_intensities[1] += (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+						//BLUE
+						intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+						mean_intensities[2] += ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+
+						/*
+						max_3_intensities = max3(intensities);
+						switch(max_3_intensities){
+							case 8:
+								break;
+							case 0:
+								scores[0]++;
+								break;
+							case 1:
+								scores[1]++;
+								break;
+							case 2:
+								scores[2]++;
+								break;
+						}
+						*/
+					}
+
+					/*
+					annonce_max_3(scores);
+					*/
+			}
+
+			//search for a line in the image and gets its width in pixels
+			lineWidth = extract_line_width(image);
+
+			//converts the width into a distance between the robot and the camera
+			if(lineWidth){
+				distance_cm = PXTOCM/lineWidth;
+			}
+
+			if(send_to_computer){
+				//sends to the computer the image
+				//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
+			}
+			//invert the bool
+			send_to_computer = !send_to_computer;
 		}
 
-		//search for a line in the image and gets its width in pixels
-		lineWidth = extract_line_width(image);
-
-		//converts the width into a distance between the robot and the camera
-		if(lineWidth){
-			distance_cm = PXTOCM/lineWidth;
-		}
-
-		if(send_to_computer){
-			//sends to the computer the image
-			//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
-		}
-		//invert the bool
-		send_to_computer = !send_to_computer;
+		annonce_max_3(mean_intensities);
+		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
     }
 }
 
