@@ -12,7 +12,7 @@
 static bool enabled_motors = false;
 
 //simple PI regulator implementation
-int16_t pi_regulator(float distance, float goal){
+int16_t pi_regulator(float distance, float goal){	// en [cm]
 
 	float error = 0;
 	float speed = 0;

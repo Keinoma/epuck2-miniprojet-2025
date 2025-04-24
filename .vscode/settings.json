@@ -6,8 +6,9 @@
     //      -> "com_port": "/dev/ttyACMx"
     // MacOS: use the command "ls /dev/cu.*" and use the lowest one
     //      -> "com_port": "/dev/cu.usbmodemEPUCKx"
-    "com_port": "/dev/cu.usbmodemEPUCK1",
+    "com_port": "\\\\.\\COM6",
     "files.associations": {
-        "po8030.h": "c"
+        "po8030.h": "c",
+        "motors.h": "c"
     },
 }

@@ -23,6 +23,8 @@ extern "C" {
 #define KP						800.0f
 #define KI 						3.5f	//must not be zero
 #define MAX_SUM_ERROR 			(MOTOR_SPEED_LIMIT/KI)
+#define SPEED_TOUT_DROIT 220
+#define SPEED_VIRAGE 150
 
 //RGB LED used for interaction with plotImage Python code
 #define USED_RGB_LED            LED4
@@ -34,6 +36,10 @@ extern messagebus_t bus;
 extern parameter_namespace_t parameter_root;
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size);
+
+
+void conduire_start(void); 
+void immobilise_robot(void);
 
 #ifdef __cplusplus
 }

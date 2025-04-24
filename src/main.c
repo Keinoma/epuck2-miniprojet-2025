@@ -20,6 +20,7 @@
 #include "main.h"
 #include "pi_regulator.h"
 #include "process_image.h"
+#include "conduire.h"
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size) 
 {
@@ -40,6 +41,14 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
+void immobilise_robot(void){
+    right_motor_set_speed(0);
+    left_motor_set_speed(0);
+
+}
+
+static uint16_t vitesse = SPEED_TOUT_DROIT;
+
 int main(void)
 {
     halInit();
@@ -56,45 +65,91 @@ int main(void)
 	//inits the motors
 	motors_init();
 
-	//starts RGB LEDS and User button managment
 	spi_comm_start();
-
-	//init color detection mode: see process_image.h for values
-	//the color detection can be controled from plotImage Python code
-	select_color_detection(GREEN_COLOR);
-
-	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
 
-	//stars the threads for the pi regulator and the processing of the image
-	pi_regulator_start();
-	process_image_start();
+	//Pr l'instant, juste trouver expérimentalement les val de speed qui nous conviennent
+    while(1){
 
-    /* Infinite loop: used here for handling control commands sent from plotImage Python code */
-    while (1) {
-		// read control commands
-        volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-		switch (ctrl_cmd) {
-			case 'R':
-			case 'r':
-				select_color_detection(RED_COLOR);
-				break;
-			case 'G':
-			case 'g':
-				select_color_detection(GREEN_COLOR);
-				break;
-			case 'B':
-			case 'b':
-				select_color_detection(BLUE_COLOR);
-				break;
-			case 'M':
-			case 'm':
-				toogle_enabled_motors();
-				break;
-		}
-    	//waits 0.2 second
-		chThdSleepMilliseconds(200);
+        immobilise_robot();
+
+        volatile uint8_t commande = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+		switch (commande){
+            case 'W':
+            case 'w':
+                right_motor_set_speed(vitesse);
+                left_motor_set_speed(vitesse);
+				chprintf((BaseSequentialStream *) &SD3, "vitesse: ", vitesse);
+                break;
+            case 'D':
+            case 'd':
+                right_motor_set_speed(-vitesse);
+                left_motor_set_speed(vitesse);
+				chprintf((BaseSequentialStream *) &SD3, "vitesse: ", vitesse);
+                break;
+            case 'A':
+            case 'a':
+                right_motor_set_speed(vitesse);
+                left_motor_set_speed(-vitesse);
+				chprintf((BaseSequentialStream *) &SD3, "vitesse: ", vitesse);
+                break;
+            case 'S':
+            case 's':
+                right_motor_set_speed(-vitesse);
+                left_motor_set_speed(-vitesse);
+				chprintf((BaseSequentialStream *) &SD3, "vitesse: ", vitesse);
+                break;
+            case 'M':
+            case 'm':
+                toogle_enabled_motors();
+            default:
+                vitesse = commande;
+        }
+		chThdSleepMilliseconds(500);
     }
+	
+
+				/*
+				//starts RGB LEDS and User button managment
+				spi_comm_start();
+
+				//init color detection mode: see process_image.h for values
+				//the color detection can be controled from plotImage Python code
+				select_color_detection(GREEN_COLOR);
+
+				//enable motors by default. Can be chnaged from plotImage Python code
+				set_enabled_motors(true);
+
+				//stars the threads for the pi regulator and the processing of the image
+				pi_regulator_start();
+				process_image_start();
+
+				// Infinite loop: used here for handling control commands sent from plotImage Python code 
+				while (1) {
+					// read control commands
+					volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+					switch (ctrl_cmd) {
+						case 'R':
+						case 'r':
+							select_color_detection(RED_COLOR);
+							break;
+						case 'G':
+						case 'g':
+							select_color_detection(GREEN_COLOR);
+							break;
+						case 'B':
+						case 'b':
+							select_color_detection(BLUE_COLOR);
+							break;
+						case 'M':
+						case 'm':
+							toogle_enabled_motors();
+							break;
+					}
+					//waits 0.2 second
+					chThdSleepMilliseconds(200);
+				}
+				*/
 }
 
 #define STACK_CHK_GUARD 0xe2dee396
