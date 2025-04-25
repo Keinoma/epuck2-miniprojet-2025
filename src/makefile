@@ -12,6 +12,7 @@ GLOBAL_PATH = ../e-puck2_main-processor
 CSRC += ./main.c \
 		./pi_regulator.c \
 		./process_image.c \
+		./conduire.c \
 
 #Header folders to include
 INCDIR += 

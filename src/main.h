@@ -37,10 +37,6 @@ extern parameter_namespace_t parameter_root;
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size);
 
-
-void conduire_start(void); 
-void immobilise_robot(void);
-
 #ifdef __cplusplus
 }
 #endif
