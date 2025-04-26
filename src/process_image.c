@@ -26,15 +26,16 @@ static BSEMAPHORE_DECL(image_ready_sem, TRUE);
  */
 
 static uint16_t intensities[3] = {0, 0, 0};
-static uint16_t mean_intensities[3] = {0, 0, 0}; 
+static uint32_t mean_intensities[3] = {0, 0, 0}; // uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t max_3_intensities = 0;
 
 static uint16_t scores[3] = {0, 0, 0};
-static uint16_t max_3_scores = 0; 	//fonctionne avec uint8_t
-									// mais "annonce_max_3" est fait pour array de uint16_t
+static uint32_t max_3_scores = 0; 	//fonctionne avec uint8_t
+									// mais "annonce_max_3()" est fait pour array de uint32_t
 
 
 
+/*
 uint8_t max3 (uint16_t* tab){
 	if(tab[0]>tab[1] && tab[0]>tab[2])
 	{
@@ -53,10 +54,30 @@ uint8_t max3 (uint16_t* tab){
 	}
 
 }
+*/
+
+uint8_t max3(uint32_t* tab){
+	if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
+	{
+		return 0;
+	}
+	else if ((tab[1]-THRESHOLD_GREEN)>tab[0] && (tab[1]-THRESHOLD_GREEN)>tab[2])
+	{
+		return 1;
+	}
+	else if ((tab[2]-THRESHOLD_BLUE)>tab[0] && (tab[2]-THRESHOLD_BLUE)>tab[1])
+	{
+		return 2;
+	}
+	else{
+		return 8; //il y a une égalité OU une erreur de calcul
+	}
+
+}
 
 void nettoyage_de_printemps(void){
 
-	for(uint8_t i = 0 ; i<3 ; i++){
+	for(uint8_t i = 0 ; i<NB_COLOURS_DETECTABLE ; i++){
 		intensities[i] = 0;
 		scores[i] = 0;
 		mean_intensities[i] = 0;
@@ -65,12 +86,25 @@ void nettoyage_de_printemps(void){
 	max_3_scores = 0;
 }
 
-void annonce_max_3(uint16_t* tab){
-	uint8_t max_3 = max3(tab);
+void additionne_pour_moyenner(void){
+	for(uint8_t i = 0 ; i < NB_COLOURS_DETECTABLE ; i++){
+		mean_intensities[i] += intensities[i];
+	}
+
+}
+
+void divise_pour_moyenner(void){
+	for(uint8_t i = 0 ; i < NB_COLOURS_DETECTABLE ; i++){
+		mean_intensities[i] /= MEAN_BUFFERS;
+	}
+}
+
+void annonce_max_3(uint32_t* tab){
 	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
 	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
 	chprintf((BaseSequentialStream *) &SD3, "				 BLUE %d\n", tab[2]);
 
+	uint8_t max_3 = max3(tab);
 	switch(max_3){
 		case 8:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
@@ -203,7 +237,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	bool send_to_computer = true;
 
     while(1){
-		for(uint8_t j = 0; j<MEAN_BUFFER; j++){//boucle pour faire une moyenne de couleur sur 4 buffers
+		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){//boucle pour faire une moyenne de couleur sur 4 buffers
 
 			//waits until an image has been captured
 			chBSemWait(&image_ready_sem);
@@ -242,37 +276,42 @@ static THD_FUNCTION(ProcessImage, arg) {
 				case DETECT_BIGGEST_INTENSITY:
 
 					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-						//RED
+						// for each pixels: [RRRRRGGG GGGBBBBB]
+
+						// RED: [RRRRR000]
 						intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
-						mean_intensities[0] += (uint8_t)img_buff_ptr[i] & 0xF8;
-						//GREEN
+
+						// GREEN: [GGGGGG00]
 						intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-						mean_intensities[1] += (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-						//BLUE
+
+						// BLUE: [BBBBB00]
 						intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-						mean_intensities[2] += ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
-						/*
-						max_3_intensities = max3(intensities);
-						switch(max_3_intensities){
-							case 8:
-								break;
-							case 0:
-								scores[0]++;
-								break;
-							case 1:
-								scores[1]++;
-								break;
-							case 2:
-								scores[2]++;
-								break;
-						}
-						*/
+						additionne_pour_moyenner();
+						// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
+						// mean_intensities is in uint32_t <=> MEAN_BUFFERmax must be <= ~26'000
+
+
+																		/*
+																		max_3_intensities = max3(intensities);
+																		switch(max_3_intensities){
+																			case 8:
+																				break;
+																			case 0:
+																				scores[0]++;
+																				break;
+																			case 1:
+																				scores[1]++;
+																				break;
+																			case 2:
+																				scores[2]++;
+																				break;
+																		}
+																		*/
 					}
-
-					/*
-					annonce_max_3(scores);
-					*/
+																		/*
+																		annonce_max_3(scores);
+																		*/
 			}
 
 			//search for a line in the image and gets its width in pixels
@@ -290,7 +329,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 			//invert the bool
 			send_to_computer = !send_to_computer;
 		}
-
+		//divise_pour_moyenner();
 		annonce_max_3(mean_intensities);
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
     }

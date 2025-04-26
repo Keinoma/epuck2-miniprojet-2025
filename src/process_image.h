@@ -4,8 +4,14 @@
 // Specify the 2 consecutive lines used for tracking the black line
 // The line number starts from 0 and ending to PO8030_MAX_HEIGHT - 1. Consult camera/po8030.h
 // But as 2 lines will be used, the value of the first line can be higher than PO8030_MAX_HEIGHT - 2
-#define USED_LINE 200   // Must be inside [0..478], according to the above explanations
-#define MEAN_BUFFER 5	// Sends a color after a mean over n buffers (not each buffers, to avoid errors)
+#define USED_LINE 200   		// Must be inside [0..478], according to the above explanations
+#define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
+#define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
+								// ctrl+F in process_image.c "MEAN_BUFFERmax"
+#define THRESHOLD_RED 20000		// Experimentally
+#define THRESHOLD_GREEN 10000	// Experimentally
+#define THRESHOLD_BLUE 20000	// Experimentally
+
 
 //List of detection color
 typedef enum {
@@ -21,8 +27,11 @@ uint16_t get_line_position(void);
 void process_image_start(void);
 void select_color_detection(color_detection_t choice_detect_color);
 
-uint8_t max3 (uint16_t* tab);
+//uint8_t max3(uint16_t* tab);
+uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
-void annonce_max_3(uint16_t* tab);
+void annonce_max_3(uint32_t* tab);
+void additionne_pour_moyenner(void);
+void divise_pour_moyenner(void);
 
 #endif /* PROCESS_IMAGE_H */
