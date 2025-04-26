@@ -27,7 +27,6 @@ uint16_t get_line_position(void);
 void process_image_start(void);
 void select_color_detection(color_detection_t choice_detect_color);
 
-//uint8_t max3(uint16_t* tab);
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
 void annonce_max_3(uint32_t* tab);

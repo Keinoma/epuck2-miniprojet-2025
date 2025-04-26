@@ -71,18 +71,20 @@ int main(void)
 		// read control commands
         volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
 		switch (ctrl_cmd) {
-			case 'R':
-			case 'r':
-				select_color_detection(RED_COLOR);
-				break;
-			case 'G':
-			case 'g':
-				select_color_detection(GREEN_COLOR);
-				break;
-			case 'B':
-			case 'b':
-				select_color_detection(BLUE_COLOR);
-				break;
+											/*
+											case 'R':
+											case 'r':
+												select_color_detection(RED_COLOR);
+												break;
+											case 'G':
+											case 'g':
+												select_color_detection(GREEN_COLOR);
+												break;
+											case 'B':
+											case 'b':
+												select_color_detection(BLUE_COLOR);
+												break;
+											*/
 			case 'D':
 			case 'd':
 				select_color_detection(DETECT_BIGGEST_INTENSITY);

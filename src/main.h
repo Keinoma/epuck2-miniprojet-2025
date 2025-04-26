@@ -10,14 +10,14 @@ extern "C" {
 #include <parameter/parameter.h>
 
 
-//constants for the differents parts of the project
+//constants for the differents parts of the project   10.0=double=8B ///10.0f=float=4B
 #define IMAGE_BUFFER_SIZE		640
 #define WIDTH_SLOPE				5
 #define MIN_LINE_WIDTH			40
 #define ROTATION_THRESHOLD		10
 #define ROTATION_COEFF			2 
 #define PXTOCM					1570.0f //experimental value
-#define GOAL_DISTANCE 			10.0f
+#define GOAL_DISTANCE 			10.0f   // =10[cm] in float (=4B)
 #define MAX_DISTANCE 			25.0f
 #define ERROR_THRESHOLD			0.1f	//[cm] because of the noise of the camera
 #define KP						800.0f

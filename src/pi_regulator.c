@@ -31,6 +31,7 @@ int16_t pi_regulator(float distance, float goal){
 	sum_error += error;
 
 	//we set a maximum and a minimum for the sum to avoid an uncontrolled growth
+	//anti-windup measures litterally
 	if(sum_error > MAX_SUM_ERROR){
 		sum_error = MAX_SUM_ERROR;
 	}else if(sum_error < -MAX_SUM_ERROR){
@@ -60,7 +61,7 @@ static THD_FUNCTION(PiRegulator, arg) {
         //distance_cm is modified by the image processing thread
         speed = pi_regulator(get_distance_cm(), GOAL_DISTANCE);
         //computes a correction factor to let the robot rotate to be in front of the line
-        speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2));
+        speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); // ATTENTION: ici line c'est la ligne verticale imprimée
 
         //if the line is nearly in front of the camera, don't rotate
         if(abs(speed_correction) < ROTATION_THRESHOLD){
@@ -79,7 +80,7 @@ static THD_FUNCTION(PiRegulator, arg) {
 		}
 
         //100Hz
-        chThdSleepUntilWindowed(time, time + MS2ST(10));
+        chThdSleepUntilWindowed(time, time + MS2ST(10)); // [ms]2[system ticks]
     }
 }
 

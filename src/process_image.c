@@ -29,61 +29,35 @@ static uint16_t intensities[3] = {0, 0, 0};
 static uint32_t mean_intensities[3] = {0, 0, 0}; // uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t max_3_intensities = 0;
 
-static uint16_t scores[3] = {0, 0, 0};
-static uint32_t max_3_scores = 0; 	//fonctionne avec uint8_t
-									// mais "annonce_max_3()" est fait pour array de uint32_t
-
-
-
-/*
-uint8_t max3 (uint16_t* tab){
-	if(tab[0]>tab[1] && tab[0]>tab[2])
-	{
-		return 0;
-	}
-	else if (tab[1]>tab[0] && tab[1]>tab[2])
-	{
-		return 1;
-	}
-	else if (tab[2]>tab[0] && tab[2]>tab[1])
-	{
-		return 2;
-	}
-	else{
-		return 8; //il y a une égalité OU une erreur de calcul
-	}
-
-}
-*/
 
 uint8_t max3(uint32_t* tab){
-	if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
+	if(tab[0]<THRESHOLD_RED && tab[1]<THRESHOLD_GREEN && tab[2]<THRESHOLD_BLUE){
+		return 7;	// intensities too small
+	}
+	else if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
 	{
-		return 0;
+		return 0;	// it's red
 	}
 	else if ((tab[1]-THRESHOLD_GREEN)>tab[0] && (tab[1]-THRESHOLD_GREEN)>tab[2])
 	{
-		return 1;
+		return 1;	// it's green
 	}
 	else if ((tab[2]-THRESHOLD_BLUE)>tab[0] && (tab[2]-THRESHOLD_BLUE)>tab[1])
 	{
-		return 2;
+		return 2;	// it's blue
 	}
 	else{
-		return 8; //il y a une égalité OU une erreur de calcul
+		return 8; 	// wh have an equality or error
 	}
-
 }
 
 void nettoyage_de_printemps(void){
 
 	for(uint8_t i = 0 ; i<NB_COLOURS_DETECTABLE ; i++){
 		intensities[i] = 0;
-		scores[i] = 0;
 		mean_intensities[i] = 0;
 	}
 	max_3_intensities = 0;
-	max_3_scores = 0;
 }
 
 void additionne_pour_moyenner(void){
@@ -109,6 +83,9 @@ void annonce_max_3(uint32_t* tab){
 		case 8:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
 			break;
+		case 7:
+			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----  \n\n");
+			break;
 		case 0:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n\n\n");
 			break;
@@ -121,7 +98,8 @@ void annonce_max_3(uint32_t* tab){
 	}
 }
 
-uint16_t extract_line_width(uint8_t *buffer){
+uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
+												// = "image"  ≠ buffer coming directly from camera
 
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
 	uint8_t stop = 0, wrong_line = 0, line_not_found = 0;
@@ -237,7 +215,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	bool send_to_computer = true;
 
     while(1){
-		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){//boucle pour faire une moyenne de couleur sur 4 buffers
+		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
 
 			//waits until an image has been captured
 			chBSemWait(&image_ready_sem);
@@ -290,28 +268,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 						additionne_pour_moyenner();
 						// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
 						// mean_intensities is in uint32_t <=> MEAN_BUFFERmax must be <= ~26'000
-
-
-																		/*
-																		max_3_intensities = max3(intensities);
-																		switch(max_3_intensities){
-																			case 8:
-																				break;
-																			case 0:
-																				scores[0]++;
-																				break;
-																			case 1:
-																				scores[1]++;
-																				break;
-																			case 2:
-																				scores[2]++;
-																				break;
-																		}
-																		*/
 					}
-																		/*
-																		annonce_max_3(scores);
-																		*/
 			}
 
 			//search for a line in the image and gets its width in pixels
