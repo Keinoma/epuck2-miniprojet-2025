@@ -60,7 +60,7 @@ void nettoyage_de_printemps(void){
 	max_3_intensities = 0;
 }
 
-void additionne_pour_moyenner(void){
+void add_for_average(void){
 	for(uint8_t i = 0 ; i < NB_COLOURS_DETECTABLE ; i++){
 		mean_intensities[i] += intensities[i];
 	}
@@ -208,10 +208,10 @@ static THD_FUNCTION(ProcessImage, arg) {
     (void)arg;
 
 	uint8_t *img_buff_ptr;
-	uint8_t image[IMAGE_BUFFER_SIZE] = {0};
-
+	uint8_t imageR[IMAGE_BUFFER_SIZE] = {0};
+	uint8_t imageG[IMAGE_BUFFER_SIZE] = {0};
+	uint8_t imageB[IMAGE_BUFFER_SIZE] = {0};
 	uint16_t lineWidth = 0;
-
 	bool send_to_computer = true;
 
     while(1){
@@ -222,57 +222,21 @@ static THD_FUNCTION(ProcessImage, arg) {
 			//gets the pointer to the array filled with the last image in RGB565    
 			img_buff_ptr = dcmi_get_last_image_ptr();
 
-			switch (detect_color) {
-				case RED_COLOR:
-					toggle_rgb_led(USED_RGB_LED, RED_LED, INTENSITY_RGB_LED);
-					//Extracts only the red pixels
-					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-						//extracts 5 MSbits of the MSbyte (First byte in big-endian format)
-						//takes nothing from the second byte
-						image[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
-					}
-					break;
-				case GREEN_COLOR:
-					toggle_rgb_led(USED_RGB_LED, GREEN_LED, INTENSITY_RGB_LED);
-					//Extracts only the green pixels
-					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-						//extracts 3 LSbits of the first byte and the 3 MSbits of second byte
-						image[i/2] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 )
-								+ (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-					}
-					break;
-				case BLUE_COLOR:
-					toggle_rgb_led(USED_RGB_LED, BLUE_LED, INTENSITY_RGB_LED);
-					//Extracts only the blue pixels
-					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-						//extracts 5 LSbits of the LSByte (Second byte in big-endian format)
-						//and rescale to 8 bits
-						//takes nothing from the first byte
-						image[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-					}
-					break;
-				case DETECT_BIGGEST_INTENSITY:
+			for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
+				// RED: [RRRRR000]
+				intensities[0]= imageR[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
+				
+				// GREEN: [GGGGGG00]
+				intensities[1] = imageG[i/2] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+				
+				// BLUE: [BBBBB00]
+				intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
-					for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
-						// for each pixels: [RRRRRGGG GGGBBBBB]
-
-						// RED: [RRRRR000]
-						intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
-
-						// GREEN: [GGGGGG00]
-						intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-
-						// BLUE: [BBBBB00]
-						intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-
-						additionne_pour_moyenner();
-						// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
-						// mean_intensities is in uint32_t <=> MEAN_BUFFERmax must be <= ~26'000
-					}
+				add_for_average();
+				// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
 			}
-
-			//search for a line in the image and gets its width in pixels
-			lineWidth = extract_line_width(image);
+			
+			lineWidth = extract_line_width(imageG);
 
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){

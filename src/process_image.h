@@ -30,7 +30,7 @@ void select_color_detection(color_detection_t choice_detect_color);
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
 void annonce_max_3(uint32_t* tab);
-void additionne_pour_moyenner(void);
+void add_for_average(void);
 void divise_pour_moyenner(void);
 
 #endif /* PROCESS_IMAGE_H */

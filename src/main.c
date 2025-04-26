@@ -57,7 +57,7 @@ int main(void)
 
 	//init color detection mode: see process_image.h for values
 	//the color detection can be controled from plotImage Python code
-	select_color_detection(GREEN_COLOR);
+	select_color_detection(BLUE_COLOR);
 
 	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
@@ -70,21 +70,19 @@ int main(void)
     while (1) {
 		// read control commands
         volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-		switch (ctrl_cmd) {
-											/*
-											case 'R':
-											case 'r':
-												select_color_detection(RED_COLOR);
-												break;
-											case 'G':
-											case 'g':
-												select_color_detection(GREEN_COLOR);
-												break;
-											case 'B':
-											case 'b':
-												select_color_detection(BLUE_COLOR);
-												break;
-											*/
+		switch (ctrl_cmd) {								
+			case 'R':
+			case 'r':
+				select_color_detection(RED_COLOR);
+				break;
+			case 'G':
+			case 'g':
+				select_color_detection(GREEN_COLOR);
+				break;
+			case 'B':
+			case 'b':
+				select_color_detection(BLUE_COLOR);
+				break;							
 			case 'D':
 			case 'd':
 				select_color_detection(DETECT_BIGGEST_INTENSITY);
