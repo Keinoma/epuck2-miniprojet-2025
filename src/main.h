@@ -13,7 +13,7 @@ extern "C" {
 //constants for the differents parts of the project   10.0=double=8B ///10.0f=float=4B
 #define IMAGE_BUFFER_SIZE		640
 #define WIDTH_SLOPE				5
-#define MIN_LINE_WIDTH			40
+#define MIN_LINE_WIDTH			100
 #define ROTATION_THRESHOLD		10
 #define ROTATION_COEFF			2 
 #define PXTOCM					1570.0f //experimental value
@@ -23,6 +23,7 @@ extern "C" {
 #define KP						800.0f
 #define KI 						3.5f	//must not be zero
 #define MAX_SUM_ERROR 			(MOTOR_SPEED_LIMIT/KI)
+#define SPEED_TURN              150     //Experimental value
 
 //RGB LED used for interaction with plotImage Python code
 #define USED_RGB_LED            LED4

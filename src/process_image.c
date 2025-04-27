@@ -8,6 +8,7 @@
 #include <leds.h>
 
 #include "process_image.h"
+#include "pi_regulator.h"
 #include "main.h"
 
 static float distance_cm = 0;
@@ -19,7 +20,6 @@ static color_detection_t detect_color = RED_COLOR;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
-
 /*
  *  Returns the line's width extracted from the image buffer given
  *  Returns 0 if line not found
@@ -115,6 +115,7 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 
 	do{
 		wrong_line = 0;
+		set_still_searching_line(true);
 		//search for a begin
 		while(stop == 0 && i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE))
 		{ 
@@ -169,6 +170,7 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 	}else{
 		last_width = width = (end - begin);
 		line_position = (begin + end)/2; //gives the line position.
+		set_still_searching_line(false);
 	}
 
 	//sets a maximum width or returns the measured width
@@ -241,7 +243,9 @@ static THD_FUNCTION(ProcessImage, arg) {
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){
 				distance_cm = PXTOCM/lineWidth;
+				
 			}
+			
 
 			if(send_to_computer){
 				//sends to the computer the image
@@ -274,3 +278,4 @@ void select_color_detection(color_detection_t choice_detect_color){
 	set_rgb_led(USED_RGB_LED, 0, 0, 0);
 	detect_color = choice_detect_color;
 }
+
