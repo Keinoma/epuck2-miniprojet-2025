@@ -15,7 +15,7 @@
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
 
-
+/*
 //List of detection color
 typedef enum {
 	RED_COLOR,
@@ -23,20 +23,21 @@ typedef enum {
 	BLUE_COLOR,
 	DETECT_BIGGEST_INTENSITY,
 } color_detection_t;
-
+*/
 
 float get_distance_cm(void);
 uint16_t get_line_position(void);
 void process_image_start(void);
-void select_color_detection(color_detection_t choice_detect_color);
+//void select_color_detection(color_detection_t choice_detect_color);
 
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
-void annonce_consistent_result(uint8_t consistent_result);
+void announce_consistent_result(uint8_t consistent_result);
 void add_for_average(void);
 void divise_pour_moyenner(void);
 void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
+void animation_start(void);
 
 #endif /* PROCESS_IMAGE_H */

@@ -3,6 +3,7 @@
 #include <chprintf.h>
 #include <usbcfg.h>
 #include <camera/po8030.h>
+#include <sensors/VL53L0X/VL53L0X.h>
 
 //RGB LED used for interaction with plotImage Python code
 #include <leds.h>
@@ -10,13 +11,16 @@
 #include "process_image.h"
 #include "pi_regulator.h"
 #include "main.h"
+#include "fsm.h"
 
 static float distance_cm = 0;
 static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 
 // Extracts only the red pixels by default
 // But the color can be changed with plotImage Python code
+/*
 static color_detection_t detect_color = RED_COLOR;
+*/
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -34,27 +38,26 @@ static uint8_t index_consistency = 0;
 
 uint8_t max3(uint32_t* tab){
 	if(tab[0]<THRESHOLD_RED && tab[1]<THRESHOLD_GREEN && tab[2]<THRESHOLD_BLUE){
-		return TOO_SMALL;	// intensities too small
+		return TOO_SMALL;		// intensities too small
 	}
 	else if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
 	{
-		return 0;	// it's red
+		return 0;				// it's red
 	}
 	else if ((tab[1]-THRESHOLD_GREEN)>tab[0] && (tab[1]-THRESHOLD_GREEN)>tab[2])
 	{
-		return 1;	// it's green
+		return 1;				// it's green
 	}
 	else if ((tab[2]-THRESHOLD_BLUE)>tab[0] && (tab[2]-THRESHOLD_BLUE)>tab[1])
 	{
-		return 2;	// it's blue
+		return 2;				// it's blue
 	}
 	else{
-		return I_DONT_KNOW; 	// wh have an equality or error
+		return I_DONT_KNOW; 	// we have an equality or error
 	}
 }
 
 void nettoyage_de_printemps(void){
-
 	for(uint8_t i = 0 ; i<NB_COLOURS_DETECTABLE ; i++){
 		intensities[i] = 0;
 		mean_intensities[i] = 0;
@@ -75,7 +78,7 @@ void divise_pour_moyenner(void){
 	}
 }
 
-void annonce_consistent_result(uint8_t consistent_result){
+void announce_consistent_result(uint8_t consistent_result){
 	/*
 	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
 	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
@@ -108,7 +111,7 @@ void init_consistency(void){
 	}
 }
 
-void actualise_consistency(uint8_t result){
+void actualise_consistency(uint8_t result){ //result = [0,1,2,7,8]
 	consistency[index_consistency] = result;
 	index_consistency++;
 	if(index_consistency>=(CONSISTENT_ENOUGH)){
@@ -117,13 +120,12 @@ void actualise_consistency(uint8_t result){
 }
 
 bool verify_consistency(void){
-	bool is_consistent = TRUE;
-	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){	// checks an index i and the one before
-		if(consistency[i]!=consistency[i-1]){
-			is_consistent = FALSE;
+	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){	
+		if(consistency[0]!=consistency[i]){
+			return FALSE;
 		}
 	}
-	return is_consistent;
+	return TRUE;
 }
 
 uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
@@ -143,7 +145,7 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 
 	do{
 		wrong_line = 0;
-		set_still_searching_line(true);
+		//set_still_searching_line(true);
 		//search for a begin
 		while(stop == 0 && i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE))
 		{ 
@@ -199,8 +201,8 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 		last_width = width = (end - begin);
 		line_position = (begin + end)/2; //gives the line position.
 
-		if(get_distance_cm() < GOAL_DISTANCE){
-			set_still_searching_line(false);
+		if((10*VL53L0X_get_dist_mm()) < GOAL_DISTANCE){
+			//set_still_searching_line(false);
 		}
 		
 	}
@@ -225,13 +227,15 @@ static THD_FUNCTION(CaptureImage, arg) {
 	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
 	dcmi_prepare();
 
-    while(1){
+    while(get_current_state()==IDENTIFY_FLAG){
         //starts a capture
 		dcmi_capture_start();
 		//waits for the capture to be done
 		wait_image_ready();
 		//signals an image has been captured
-		chBSemSignal(&image_ready_sem);
+		if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
+			chBSemSignal(&image_ready_sem);
+		}
     }
 }
 
@@ -248,7 +252,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint16_t lineWidth = 0;
 	//bool send_to_computer = true;
 
-    while(1){
+    while(get_current_state()==IDENTIFY_FLAG){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
 
 			//waits until an image has been captured
@@ -270,7 +274,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 				// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
 			}
 			
-			lineWidth = extract_line_width(imageG);
+			lineWidth = extract_line_width(imageR);
 
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){
@@ -291,12 +295,30 @@ static THD_FUNCTION(ProcessImage, arg) {
 		
 		actualise_consistency(max3(mean_intensities));
 		if(verify_consistency()){
-			annonce_consistent_result(max3(mean_intensities));
+			announce_consistent_result(max3(mean_intensities));
+
+			if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
+				set_current_state(APPROACH_FLAG);
+			}
 		}
 		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
     }
+}
+
+static THD_WORKING_AREA(waanimation, 256);
+static THD_FUNCTION(animation, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+	while(get_current_state()==ANIMATION){
+		chprintf((BaseSequentialStream *) &SD3, "\n\n animation  \n\n");
+		set_current_state(SEARCH_FLAG);
+	}
+
+	chThdYield();
 }
 
 float get_distance_cm(void){
@@ -312,9 +334,14 @@ void process_image_start(void){
 	chThdCreateStatic(waCaptureImage, sizeof(waCaptureImage), NORMALPRIO, CaptureImage, NULL);
 }
 
+/*
 void select_color_detection(color_detection_t choice_detect_color){
 	// Set off the RGB LED
 	set_rgb_led(USED_RGB_LED, 0, 0, 0);
 	detect_color = choice_detect_color;
 }
+*/
 
+void animation_start(void){
+	chThdCreateStatic(waanimation, sizeof(waanimation), NORMALPRIO, animation, NULL);
+}

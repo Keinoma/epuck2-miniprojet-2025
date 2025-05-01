@@ -13,6 +13,7 @@
 #include <audio/play_sound_file.h>
 #include <audio/play_melody.h>
 #include <audio/audio_thread.h>
+#include <sensors/VL53L0X/VL53L0X.h>
 
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
@@ -21,6 +22,7 @@
 #include "main.h"
 #include "pi_regulator.h"
 #include "process_image.h"
+#include "fsm.h"
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size) 
 {
@@ -61,14 +63,18 @@ int main(void)
 
 	//init color detection mode: see process_image.h for values
 	//the color detection can be controled from plotImage Python code
-	select_color_detection(BLUE_COLOR);
+	//select_color_detection(BLUE_COLOR);
 
 	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
 
 	//stars the threads for the pi regulator and the processing of the image
-	//pi_regulator_start();
+	VL53L0X_start();
+	pi_regulator_start();
 	process_image_start();
+	turnAround_start();
+	animation_start();
+
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
@@ -108,10 +114,11 @@ int main(void)
 														}
 														*/
 			
-
-		
-    	//waits 0.2 second
-		chThdSleepMilliseconds(200);
+		if(get_current_state()==READY_FOR_NEW_FLAG){
+			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
+			set_current_state(SEARCH_FLAG);
+		}
+		chThdYield(); //chThdSleepMilliseconds(200); 
     }
 }
 

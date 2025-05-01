@@ -4,21 +4,32 @@
 #include <usbcfg.h>
 #include <chprintf.h>
 #include <motors.h>
+#include <sensors/VL53L0X/VL53L0X.h>
 
 #include "pi_regulator.h"
 #include "main.h"
 #include "process_image.h"
+#include "fsm.h"
 
 static BSEMAPHORE_DECL(approach_flag, TRUE);
 
 static bool enabled_motors = false;
-static bool still_searching_line = true;
+//static bool still_searching_line = true;
 
-void turn_left(void){
+void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
 	left_motor_set_speed(-SPEED_TURN);
 }
 
+void rotate_cw(void){
+	right_motor_set_speed(-SPEED_TURN);
+	left_motor_set_speed(SPEED_TURN);
+}
+
+void halt_motors(void){
+	right_motor_set_speed(0);
+	left_motor_set_speed(0);
+}
 
 //simple PI regulator implementation
 int16_t pi_regulator(float distance, float goal){
@@ -62,44 +73,101 @@ static THD_FUNCTION(PiRegulator, arg) {
     int16_t speed_correction = 0;
 
     while(1){
-		if(still_searching_line){
-			turn_left();
-			//chprintf((BaseSequentialStream *) &SD3, "----still searching\n");
-			chThdSleepMilliseconds(300);
-			
-		} else{
-			time = chVTGetSystemTime();
-			//chprintf((BaseSequentialStream *) &SD3, "-----done searching\n");
-			//computes the speed to give to the motors
-			//distance_cm is modified by the image processing thread
-			speed = pi_regulator(get_distance_cm(), GOAL_DISTANCE);
-			//computes a correction factor to let the robot rotate to be in front of the line
-			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); // ATTENTION: ici line c'est la ligne verticale imprimée
 
-			//if the line is nearly in front of the camera, don't rotate
+		while(get_current_state()==CENTER_FLAG){ // no forward or backward
+			chprintf((BaseSequentialStream *) &SD3, "\n\n pid1  \n\n");
+			time = chVTGetSystemTime();
+			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
+			
 			if(abs(speed_correction) < ROTATION_THRESHOLD){
 				speed_correction = 0;
+				set_current_state(IDENTIFY_FLAG); //incr_current_state();
 			}
-
 			if (enabled_motors){
-				//applies the speed from the PI regulator and the correction for the rotation
-				right_motor_set_speed(speed - ROTATION_COEFF * speed_correction);
-				left_motor_set_speed(speed + ROTATION_COEFF * speed_correction);
+				right_motor_set_speed(ROTATION_COEFF * speed_correction);
+				left_motor_set_speed(ROTATION_COEFF * speed_correction);
 			}
-			else {
-				//stop the motors, but remain enabled
-				right_motor_set_speed(0);
-				left_motor_set_speed(0);
-			}
-
-			//100Hz
-			chThdSleepUntilWindowed(time, time + MS2ST(10)); // [ms]2[system ticks]
+			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
+			// [ms]->[system ticks]
 		}
+
+		while(get_current_state()==APPROACH_FLAG){ // no rotation
+			chprintf((BaseSequentialStream *) &SD3, "\n\n pid1  \n\n");
+			time = chVTGetSystemTime();
+			speed = pi_regulator(VL53L0X_get_dist_mm(), APPROACH_DISTANCE);
+			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
+
+			if(abs(speed) < SPEED_THRESHOLD){
+				speed = 0;
+				set_current_state(ANIMATION); //incr_current_state();
+			}
+			if (enabled_motors){
+				right_motor_set_speed(speed);
+				left_motor_set_speed(speed);
+			}
+			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
+			// [ms]2[system ticks]
+		}
+
+		chThdYield();
+
+		/*
+		time = chVTGetSystemTime();
+		//chprintf((BaseSequentialStream *) &SD3, "-----done searching\n");
+		//computes the speed to give to the motors
+		//distance_cm is modified by the image processing thread
+		speed = pi_regulator(get_distance_cm(), GOAL_DISTANCE);
+		//computes a correction factor to let the robot rotate to be in front of the line
+		speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); // ATTENTION: ici line c'est la ligne verticale imprimée
+
+		//if the line is nearly in front of the camera, don't rotate
+		if(abs(speed_correction) < ROTATION_THRESHOLD){
+			speed_correction = 0;
+		}
+
+		if (enabled_motors){
+			//applies the speed from the PI regulator and the correction for the rotation
+			right_motor_set_speed(speed - ROTATION_COEFF * speed_correction);
+			left_motor_set_speed(speed + ROTATION_COEFF * speed_correction);
+		}
+		else {
+			//stop the motors, but remain enabled
+			right_motor_set_speed(0);
+			left_motor_set_speed(0);
+		}
+
+		//100Hz
+		chThdSleepUntilWindowed(time, time + MS2ST(10)); // [ms]2[system ticks]
+		*/
     }
 }
 
 void pi_regulator_start(void) {
 	chThdCreateStatic(waPiRegulator, sizeof(waPiRegulator), NORMALPRIO, PiRegulator, NULL);
+}
+
+static THD_WORKING_AREA(waTurnAround, 1024);
+static THD_FUNCTION(TurnAround, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+	while(get_current_state()==SEARCH_FLAG){
+		chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
+		rotate_ccw();
+		if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN){
+			halt_motors();
+			if(get_current_state()==SEARCH_FLAG){
+				set_current_state(CENTER_FLAG); // incr_current_state();
+			} 
+		}
+
+		chThdYield();
+	}
+}
+
+void turnAround_start(void) {
+	chThdCreateStatic(waTurnAround, sizeof(waTurnAround), NORMALPRIO, TurnAround, NULL);
 }
 
 void set_enabled_motors(bool enable) {
@@ -114,6 +182,8 @@ void send_approach_flag(void){
 	chBSemSignal(&approach_flag);
 }
 
+/*
 void set_still_searching_line(bool set){
 	still_searching_line = set;
 }
+*/

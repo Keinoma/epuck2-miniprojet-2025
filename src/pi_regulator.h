@@ -1,6 +1,7 @@
 #ifndef PI_REGULATOR_H
 #define PI_REGULATOR_H
 
+#define SEARCH_DIST_MIN 126 //en mm, y'a u offset
 //start the PI regulator thread
 void pi_regulator_start(void);
 
@@ -8,7 +9,10 @@ void pi_regulator_start(void);
 void set_enabled_motors(bool enable);
 void toogle_enabled_motors(void);
 void send_approach_flag(void);
-void turn_left(void);
-void set_still_searching_line(bool set);
+void rotate_cw(void);
+void rotate_ccw(void);
+void halt_motors(void);
+//void set_still_searching_line(bool set);
+void turnAround_start(void);
 
 #endif /* PI_REGULATOR_H */
