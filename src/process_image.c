@@ -28,11 +28,13 @@ static BSEMAPHORE_DECL(image_ready_sem, TRUE);
 static uint16_t intensities[3] = {0, 0, 0};
 static uint32_t mean_intensities[3] = {0, 0, 0}; // uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t max_3_intensities = 0;
+static uint8_t consistency[CONSISTENT_ENOUGH];
+static uint8_t index_consistency = 0;
 
 
 uint8_t max3(uint32_t* tab){
 	if(tab[0]<THRESHOLD_RED && tab[1]<THRESHOLD_GREEN && tab[2]<THRESHOLD_BLUE){
-		return 7;	// intensities too small
+		return TOO_SMALL;	// intensities too small
 	}
 	else if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
 	{
@@ -47,7 +49,7 @@ uint8_t max3(uint32_t* tab){
 		return 2;	// it's blue
 	}
 	else{
-		return 8; 	// wh have an equality or error
+		return I_DONT_KNOW; 	// wh have an equality or error
 	}
 }
 
@@ -73,17 +75,19 @@ void divise_pour_moyenner(void){
 	}
 }
 
-void annonce_max_3(uint32_t* tab){
+void annonce_consistent_result(uint8_t consistent_result){
+	/*
 	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
 	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
 	chprintf((BaseSequentialStream *) &SD3, "				 BLUE %d\n", tab[2]);
+	uint8_t max_3 = max3(tab); // avec paramètre = uint32_t* tab
+	*/
 
-	uint8_t max_3 = max3(tab);
-	switch(max_3){
-		case 8:
+	switch(consistent_result){
+		case I_DONT_KNOW:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
 			break;
-		case 7:
+		case TOO_SMALL:
 			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----  \n\n");
 			break;
 		case 0:
@@ -96,6 +100,30 @@ void annonce_max_3(uint32_t* tab){
 			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n\n\n");
 			break;
 	}
+}
+
+void init_consistency(void){
+	for(uint8_t i=0 ; i<CONSISTENT_ENOUGH ; i++){
+		consistency[i] = I_DONT_KNOW; // defined as 8, which corresponds to an uncertainty 
+	}
+}
+
+void actualise_consistency(uint8_t result){
+	consistency[index_consistency] = result;
+	index_consistency++;
+	if(index_consistency>=(CONSISTENT_ENOUGH)){
+		index_consistency = 0;
+	}
+}
+
+bool verify_consistency(void){
+	bool is_consistent = TRUE;
+	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){	// checks an index i and the one before
+		if(consistency[i]!=consistency[i-1]){
+			is_consistent = FALSE;
+		}
+	}
+	return is_consistent;
 }
 
 uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
@@ -170,7 +198,11 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 	}else{
 		last_width = width = (end - begin);
 		line_position = (begin + end)/2; //gives the line position.
-		set_still_searching_line(false);
+
+		if(get_distance_cm() < GOAL_DISTANCE){
+			set_still_searching_line(false);
+		}
+		
 	}
 
 	//sets a maximum width or returns the measured width
@@ -214,7 +246,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint8_t imageG[IMAGE_BUFFER_SIZE] = {0};
 	uint8_t imageB[IMAGE_BUFFER_SIZE] = {0};
 	uint16_t lineWidth = 0;
-	bool send_to_computer = true;
+	//bool send_to_computer = true;
 
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
@@ -245,18 +277,25 @@ static THD_FUNCTION(ProcessImage, arg) {
 				distance_cm = PXTOCM/lineWidth;
 				
 			}
-			
-
+		
+			/*
 			if(send_to_computer){
 				//sends to the computer the image
 				//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
 			}
-			//invert the bool
+			//invert the boo
 			send_to_computer = !send_to_computer;
+			*/
 		}
 		//divise_pour_moyenner();
-		annonce_max_3(mean_intensities);
+		
+		actualise_consistency(max3(mean_intensities));
+		if(verify_consistency()){
+			annonce_consistent_result(max3(mean_intensities));
+		}
+		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
+		chThdSleepMilliseconds(500);
     }
 }
 

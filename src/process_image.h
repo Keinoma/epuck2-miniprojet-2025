@@ -8,9 +8,12 @@
 #define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
 #define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
 								// ctrl+F in process_image.c "MEAN_BUFFERmax"
+#define CONSISTENT_ENOUGH 8		// Experimentally
 #define THRESHOLD_RED 20000		// Experimentally
 #define THRESHOLD_GREEN 10000	// Experimentally
 #define THRESHOLD_BLUE 20000	// Experimentally
+#define I_DONT_KNOW 8
+#define TOO_SMALL 7
 
 
 //List of detection color
@@ -29,8 +32,11 @@ void select_color_detection(color_detection_t choice_detect_color);
 
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
-void annonce_max_3(uint32_t* tab);
+void annonce_consistent_result(uint8_t consistent_result);
 void add_for_average(void);
 void divise_pour_moyenner(void);
+void init_consistency(void);
+void actualise_consistency(uint8_t result);
+bool verify_consistency(void);
 
 #endif /* PROCESS_IMAGE_H */

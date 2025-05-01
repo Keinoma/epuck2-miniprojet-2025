@@ -9,6 +9,10 @@
 #include <motors.h>
 #include <camera/po8030.h>
 #include <chprintf.h>
+#include <sensors/VL53L0X/VL53L0X.h>
+#include <audio/play_sound_file.h>
+#include <audio/play_melody.h>
+#include <audio/audio_thread.h>
 
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
@@ -63,15 +67,23 @@ int main(void)
 	set_enabled_motors(true);
 
 	//stars the threads for the pi regulator and the processing of the image
-	pi_regulator_start();
+	//pi_regulator_start();
 	process_image_start();
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
+
+		/*
+		volatile uint8_t ctrl_cmd;
 		// read control commands
-        volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-		switch (ctrl_cmd) {								
+		if(!sdGetWouldBlock((BaseSequentialStream *) &SD3)){
+			ctrl_cmd = sdGet((BaseSequentialStream *) &SD3);
+		}
+		*/
 														/*
+														volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+														switch (ctrl_cmd) {								
+														
 														case 'R':
 														case 'r':
 															select_color_detection(RED_COLOR);
@@ -88,16 +100,16 @@ int main(void)
 														case 'd':
 															select_color_detection(DETECT_BIGGEST_INTENSITY);
 															break;
+														
+														case 'M':
+														case 'm':
+															toogle_enabled_motors();
+															break;	
+														}
 														*/
-			case 'M':
-			case 'm':
-				toogle_enabled_motors();
-				break;		
-			case 'F':
-			case 'f':
-				break;
+			
 
-		}
+		
     	//waits 0.2 second
 		chThdSleepMilliseconds(200);
     }

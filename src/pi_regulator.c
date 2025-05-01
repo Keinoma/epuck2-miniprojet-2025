@@ -64,12 +64,12 @@ static THD_FUNCTION(PiRegulator, arg) {
     while(1){
 		if(still_searching_line){
 			turn_left();
-			chprintf((BaseSequentialStream *) &SD3, "----still searching\n");
+			//chprintf((BaseSequentialStream *) &SD3, "----still searching\n");
 			chThdSleepMilliseconds(300);
 			
 		} else{
 			time = chVTGetSystemTime();
-			chprintf((BaseSequentialStream *) &SD3, "-----done searching\n");
+			//chprintf((BaseSequentialStream *) &SD3, "-----done searching\n");
 			//computes the speed to give to the motors
 			//distance_cm is modified by the image processing thread
 			speed = pi_regulator(get_distance_cm(), GOAL_DISTANCE);
@@ -87,7 +87,7 @@ static THD_FUNCTION(PiRegulator, arg) {
 				left_motor_set_speed(speed + ROTATION_COEFF * speed_correction);
 			}
 			else {
-				//stop the motors
+				//stop the motors, but remain enabled
 				right_motor_set_speed(0);
 				left_motor_set_speed(0);
 			}
