@@ -13,7 +13,8 @@
 #include <audio/play_sound_file.h>
 #include <audio/play_melody.h>
 #include <audio/audio_thread.h>
-#include <sensors/VL53L0X/VL53L0X.h>
+#include <button.h>
+
 
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
@@ -72,8 +73,10 @@ int main(void)
 	VL53L0X_start();
 	pi_regulator_start();
 	process_image_start();
-	turnAround_start();
+	//turnAround_start();
 	animation_start();
+	uint8_t i = 0;
+	set_current_state(READY_FOR_NEW_FLAG);
 
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
@@ -115,8 +118,16 @@ int main(void)
 														*/
 			
 		if(get_current_state()==READY_FOR_NEW_FLAG){
-			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
-			set_current_state(SEARCH_FLAG);
+			
+			if (i == 0) {
+				chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
+				i++;
+			}
+			
+			if (button_is_pressed()) {
+				set_current_state(SEARCH_FLAG);
+			}
+			
 		}
 		chThdYield(); //chThdSleepMilliseconds(200); 
     }

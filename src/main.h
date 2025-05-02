@@ -25,9 +25,15 @@ extern "C" {
 #define KI 						3.5f	//must not be zero
 #define MAX_SUM_ERROR 			(MOTOR_SPEED_LIMIT/KI)
 #define SPEED_TURN              150     //Experimental value
+#define SPEED_STRAIGHT          200
 #define ROTATION_THRESHOLD		10
 #define SPEED_THRESHOLD         40
 #define ROTATION_COEFF			2 
+
+
+#define SEARCH_DIST_MIN 150 //en mm, y'a un offset
+#define APPROACH_DIST 100 //en mm, y'a un offset
+
 
 //RGB LED used for interaction with plotImage Python code
 #define USED_RGB_LED            LED4

@@ -227,7 +227,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
 	dcmi_prepare();
 
-    while(get_current_state()==IDENTIFY_FLAG){
+    while(1){
         //starts a capture
 		dcmi_capture_start();
 		//waits for the capture to be done
@@ -252,7 +252,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint16_t lineWidth = 0;
 	//bool send_to_computer = true;
 
-    while(get_current_state()==IDENTIFY_FLAG){
+    while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
 
 			//waits until an image has been captured
@@ -292,11 +292,10 @@ static THD_FUNCTION(ProcessImage, arg) {
 			*/
 		}
 		//divise_pour_moyenner();
-		
 		actualise_consistency(max3(mean_intensities));
-		if(verify_consistency()){
-			announce_consistent_result(max3(mean_intensities));
 
+		if(verify_consistency() && get_current_state()==IDENTIFY_FLAG){
+			announce_consistent_result(max3(mean_intensities));
 			if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
 				set_current_state(APPROACH_FLAG);
 			}

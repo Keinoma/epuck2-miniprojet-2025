@@ -7,6 +7,7 @@
 #define APPROACH_FLAG 0x8           //0b00001000
 #define ANIMATION 0x10              //0b00010000
 #define READY_FOR_NEW_FLAG 0x20     //0b00100000
+#define FINNISH_ROTATION 0x30       //0b01000000
 
 
 uint8_t get_current_state(void);

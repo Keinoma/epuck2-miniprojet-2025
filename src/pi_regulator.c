@@ -6,6 +6,7 @@
 #include <motors.h>
 #include <sensors/VL53L0X/VL53L0X.h>
 
+
 #include "pi_regulator.h"
 #include "main.h"
 #include "process_image.h"
@@ -19,16 +20,29 @@ static bool enabled_motors = false;
 void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
 	left_motor_set_speed(-SPEED_TURN);
+	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating ccw  \n\n");
 }
 
 void rotate_cw(void){
 	right_motor_set_speed(-SPEED_TURN);
 	left_motor_set_speed(SPEED_TURN);
+	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating cw  \n\n");
+}
+
+void go_forward(void){
+	right_motor_set_speed(SPEED_STRAIGHT);
+	left_motor_set_speed(SPEED_STRAIGHT);
+}
+
+void go_backward(void){
+	right_motor_set_speed(-SPEED_STRAIGHT);
+	left_motor_set_speed(-SPEED_STRAIGHT);
 }
 
 void halt_motors(void){
 	right_motor_set_speed(0);
 	left_motor_set_speed(0);
+	chprintf((BaseSequentialStream *) &SD3, "\n\n halting  \n\n");
 }
 
 //simple PI regulator implementation
@@ -68,14 +82,42 @@ static THD_FUNCTION(PiRegulator, arg) {
     (void)arg;
 
     systime_t time;
-
+	systime_t time_finnish_rota;
     int16_t speed = 0;
     int16_t speed_correction = 0;
 
     while(1){
 
+		while(get_current_state()==SEARCH_FLAG){
+			
+			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
+			rotate_ccw();
+			//print distance
+			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", VL53L0X_get_dist_mm());
+			if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN)
+			{
+				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
+				set_current_state(FINNISH_ROTATION); // incr_current_state();
+				time_finnish_rota = chVTGetSystemTime();
+			}
+	
+			
+		}
+
+		while(get_current_state()==FINNISH_ROTATION){
+			rotate_ccw();
+			systime_t time_ponctuel = chVTGetSystemTime();
+			if(time_ponctuel > (time_finnish_rota + MS2ST(750)))
+			{
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				set_current_state(CENTER_FLAG); // incr_current_state();
+			}
+			
+		}
+
 		while(get_current_state()==CENTER_FLAG){ // no forward or backward
-			chprintf((BaseSequentialStream *) &SD3, "\n\n pid1  \n\n");
+			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
 			time = chVTGetSystemTime();
 			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
 			
@@ -91,8 +133,9 @@ static THD_FUNCTION(PiRegulator, arg) {
 			// [ms]->[system ticks]
 		}
 
+		/*
 		while(get_current_state()==APPROACH_FLAG){ // no rotation
-			chprintf((BaseSequentialStream *) &SD3, "\n\n pid1  \n\n");
+			chprintf((BaseSequentialStream *) &SD3, "\n\n approaching  \n\n");
 			time = chVTGetSystemTime();
 			speed = pi_regulator(VL53L0X_get_dist_mm(), APPROACH_DISTANCE);
 			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
@@ -107,6 +150,18 @@ static THD_FUNCTION(PiRegulator, arg) {
 			}
 			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
 			// [ms]2[system ticks]
+		}
+		*/
+
+		while(get_current_state()==APPROACH_FLAG){ // forward
+			//chprintf((BaseSequentialStream *) &SD3, "\n\n approaching  \n\n");
+			go_forward();
+			if(VL53L0X_get_dist_mm()<APPROACH_DIST)
+				{
+					chprintf((BaseSequentialStream *) &SD3, "\n\n stop motors  \n\n");
+					halt_motors();
+					set_current_state(ANIMATION); // incr_current_state();
+				}
 		}
 
 		chThdYield();
@@ -146,13 +201,15 @@ void pi_regulator_start(void) {
 	chThdCreateStatic(waPiRegulator, sizeof(waPiRegulator), NORMALPRIO, PiRegulator, NULL);
 }
 
+
+/*
 static THD_WORKING_AREA(waTurnAround, 1024);
 static THD_FUNCTION(TurnAround, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-
-	while(get_current_state()==SEARCH_FLAG){
+	while(1){
+		while(get_current_state()==SEARCH_FLAG){
 		chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
 		rotate_ccw();
 		if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN){
@@ -163,12 +220,16 @@ static THD_FUNCTION(TurnAround, arg) {
 		}
 
 		chThdYield();
+		}
 	}
+	
 }
 
 void turnAround_start(void) {
+	chprintf((BaseSequentialStream *) &SD3, "\n\n turn started  \n\n");
 	chThdCreateStatic(waTurnAround, sizeof(waTurnAround), NORMALPRIO, TurnAround, NULL);
 }
+*/
 
 void set_enabled_motors(bool enable) {
 	enabled_motors = enable;
