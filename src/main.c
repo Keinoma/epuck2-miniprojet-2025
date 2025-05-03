@@ -82,6 +82,7 @@ int main(void)
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
 
+//cuuuuuuuuuuuuuuuuul
 		/*
 		volatile uint8_t ctrl_cmd;
 		// read control commands
