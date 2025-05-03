@@ -14,7 +14,8 @@
 #define THRESHOLD_BLUE 20000	// Experimentally
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
-
+#define TOP_LINE_VALUE 440				// car le array sera initialiés à {0, 0, 0}
+#define BOTTOM_LINE_VALUE 140
 
 //List of detection color
 typedef enum {
@@ -24,6 +25,10 @@ typedef enum {
 	DETECT_BIGGEST_INTENSITY,
 } color_detection_t;
 
+typedef enum{
+	TOP_LINE,
+	BOTTOM_LINE,
+} line_selection_t;
 
 float get_distance_cm(void);
 uint16_t get_line_position(void);
@@ -38,5 +43,7 @@ void divise_pour_moyenner(void);
 void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
+void change_line_focus(void);
+void incr_selected_line_value(void);
 
 #endif /* PROCESS_IMAGE_H */

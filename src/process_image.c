@@ -17,6 +17,8 @@ static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 // Extracts only the red pixels by default
 // But the color can be changed with plotImage Python code
 static color_detection_t detect_color = RED_COLOR;
+static line_selection_t selected_line = TOP_LINE;
+static uint16_t selected_line_value = 200;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -30,6 +32,7 @@ static uint32_t mean_intensities[3] = {0, 0, 0}; // uint32_t is enough, ctrl+F i
 static uint8_t max_3_intensities = 0;
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
+static uint16_t flag[2] = {0, 0}; //0:TOP_LINE 1:BOTTOM_LINE
 
 
 uint8_t max3(uint32_t* tab){
@@ -117,18 +120,26 @@ void actualise_consistency(uint8_t result){
 }
 
 bool verify_consistency(void){
-	bool is_consistent = TRUE;
 	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){	// checks an index i and the one before
 		if(consistency[i]!=consistency[i-1]){
-			is_consistent = FALSE;
+			return FALSE;
 		}
 	}
-	return is_consistent;
+	return TRUE;
+}
+
+void change_line_focus(void){
+	selected_line = !selected_line;
+	if(selected_line == BOTTOM_LINE){
+		selected_line_value = BOTTOM_LINE;
+	}
+	else{
+		selected_line_value = TOP_LINE_VALUE;
+	}
 }
 
 uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
 												// = "image"  ≠ buffer coming directly from camera
-
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
 	uint8_t stop = 0, wrong_line = 0, line_not_found = 0;
 	uint32_t mean = 0;
@@ -220,7 +231,7 @@ static THD_FUNCTION(CaptureImage, arg) {
     (void)arg;
 
 	//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
-	po8030_advanced_config(FORMAT_RGB565, 0, USED_LINE, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+	po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
 	dcmi_enable_double_buffering();
 	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
 	dcmi_prepare();
@@ -267,7 +278,10 @@ static THD_FUNCTION(ProcessImage, arg) {
 				intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
 				add_for_average();
-				// Worst case for mean_intensities[green] = IMAGE_BUFFER_SIZE*MEAN_BUFFER*[111111000]
+				// Worst case for mean_intensities[green]:
+				// = [111111000]*(IMAGE_BUFFER_SIZE/2)*MEAN_BUFFER 
+				// > 80'000*MEAN_BUFFER <=> mean_intensities contains uint32_t										  
+
 			}
 			
 			lineWidth = extract_line_width(imageG);
@@ -275,7 +289,6 @@ static THD_FUNCTION(ProcessImage, arg) {
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){
 				distance_cm = PXTOCM/lineWidth;
-				
 			}
 		
 			/*
@@ -292,6 +305,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 		actualise_consistency(max3(mean_intensities));
 		if(verify_consistency()){
 			annonce_consistent_result(max3(mean_intensities));
+			flag[selected_line] = max3(mean_intensities);
 		}
 		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
@@ -318,3 +332,6 @@ void select_color_detection(color_detection_t choice_detect_color){
 	detect_color = choice_detect_color;
 }
 
+void incr_selected_line_value(void){
+	selected_line_value += 20;
+}

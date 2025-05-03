@@ -71,7 +71,7 @@ int main(void)
 	process_image_start();
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
-    while (1) {
+    while (1) { 
 
 		/*
 		volatile uint8_t ctrl_cmd;
