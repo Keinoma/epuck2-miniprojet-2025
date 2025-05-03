@@ -84,8 +84,7 @@ int main(void)
 			}
 
 			if(each_n_millisec(500)){
-				chprintf((BaseSequentialStream *) &SD3, "\n line POS  %d", get_line_position()); 
-				chprintf((BaseSequentialStream *) &SD3, "\n line WIDTH  %d", get_line_width()); 
+				print_infos_line();
 			}
 
 			if (button_is_pressed()) {

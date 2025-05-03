@@ -339,3 +339,8 @@ void process_image_start(void){
 void animation_start(void){
 	chThdCreateStatic(waanimation, sizeof(waanimation), NORMALPRIO, animation, NULL);
 }
+
+void print_infos_line(void){
+	chprintf((BaseSequentialStream *) &SD3, "\n line POS  %d", get_line_position()); 
+	chprintf((BaseSequentialStream *) &SD3, "\n line WIDTH  %d", get_line_width()); 
+}

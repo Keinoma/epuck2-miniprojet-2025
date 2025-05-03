@@ -40,5 +40,6 @@ void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
 void animation_start(void);
+void print_infos_line(void);
 
 #endif /* PROCESS_IMAGE_H */
