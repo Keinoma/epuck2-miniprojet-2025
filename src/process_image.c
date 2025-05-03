@@ -105,6 +105,25 @@ void annonce_consistent_result(uint8_t consistent_result){
 	}
 }
 
+void announce_flag(void){
+	if(flag[TOP_LINE] == I_DONT_KNOW){
+		chprintf((BaseSequentialStream *) &SD3, "idk\n");
+	}
+	else if(flag[TOP_LINE] == LINE_IS_GREEN){
+		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
+	}
+	else if(flag[TOP_LINE] == LINE_IS_BLUE){
+		chprintf((BaseSequentialStream *) &SD3, "RUSSIA\n");
+	}
+	//at this point, we are sure that TOP_LINE is red
+	else if(flag[BOTTOM_LINE] == LINE_IS_RED){
+		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
+	}
+	else{
+		chprintf((BaseSequentialStream *) &SD3, "NEPAL\n");
+	}
+}
+
 void init_consistency(void){
 	for(uint8_t i=0 ; i<CONSISTENT_ENOUGH ; i++){
 		consistency[i] = I_DONT_KNOW; // defined as 8, which corresponds to an uncertainty 
@@ -131,7 +150,7 @@ bool verify_consistency(void){
 void change_line_focus(void){
 	selected_line = !selected_line;
 	if(selected_line == BOTTOM_LINE){
-		selected_line_value = BOTTOM_LINE;
+		selected_line_value = BOTTOM_LINE_VALUE;
 	}
 	else{
 		selected_line_value = TOP_LINE_VALUE;
@@ -301,10 +320,9 @@ static THD_FUNCTION(ProcessImage, arg) {
 			*/
 		}
 		//divise_pour_moyenner();
-		
 		actualise_consistency(max3(mean_intensities));
 		if(verify_consistency()){
-			annonce_consistent_result(max3(mean_intensities));
+			//annonce_consistent_result(max3(mean_intensities));
 			flag[selected_line] = max3(mean_intensities);
 		}
 		
@@ -332,6 +350,15 @@ void select_color_detection(color_detection_t choice_detect_color){
 	detect_color = choice_detect_color;
 }
 
-void incr_selected_line_value(void){
-	selected_line_value += 20;
+void incr_selected_line_value(uint8_t a){
+	if(a == 0){
+		selected_line_value += 20;
+	}
+	else{
+		selected_line_value -= 20;
+	}
+}
+
+uint16_t get_selected_line_value(void){
+	return selected_line_value;
 }

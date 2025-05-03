@@ -72,6 +72,11 @@ int main(void)
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) { 
+		volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+		if(ctrl_cmd == 'f'){
+			announce_flag();
+			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
+		}
 
 		/*
 		volatile uint8_t ctrl_cmd;
