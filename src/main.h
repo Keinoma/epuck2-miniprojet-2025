@@ -45,6 +45,7 @@ extern messagebus_t bus;
 extern parameter_namespace_t parameter_root;
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size);
+bool each_n_millisec(uint16_t n);
 
 #ifdef __cplusplus
 }

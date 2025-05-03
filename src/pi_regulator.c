@@ -13,20 +13,18 @@
 #include "fsm.h"
 
 static BSEMAPHORE_DECL(approach_flag, TRUE);
-
 static bool enabled_motors = false;
-//static bool still_searching_line = true;
 
 void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
 	left_motor_set_speed(-SPEED_TURN);
-	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating ccw  \n\n");
+	chprintf((BaseSequentialStream *) &SD3, "\n rotating ccw  \n");
 }
 
 void rotate_cw(void){
 	right_motor_set_speed(-SPEED_TURN);
 	left_motor_set_speed(SPEED_TURN);
-	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating cw  \n\n");
+	chprintf((BaseSequentialStream *) &SD3, "\n rotating cw  \n");
 }
 
 void go_forward(void){
@@ -90,26 +88,24 @@ static THD_FUNCTION(PiRegulator, arg) {
 
 		while(get_current_state()==SEARCH_FLAG){
 			
-			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
+			chprintf((BaseSequentialStream *) &SD3, "\n turn  \n");
 			rotate_ccw();
 			//print distance
 			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", VL53L0X_get_dist_mm());
 			if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN)
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
-				set_current_state(FINNISH_ROTATION); // incr_current_state();
 				time_finnish_rota = chVTGetSystemTime();
+				set_current_state(FINNISH_ROTATION); // incr_current_state();
 			}
-	
-			
 		}
 
 		while(get_current_state()==FINNISH_ROTATION){
 			rotate_ccw();
 			systime_t time_ponctuel = chVTGetSystemTime();
-			if(time_ponctuel > (time_finnish_rota + MS2ST(750)))
+			if(time_ponctuel > (time_finnish_rota + MS2ST(700)))
 			{
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				chprintf((BaseSequentialStream *) &SD3, "\n rota finished  \n");
 				halt_motors();
 				set_current_state(CENTER_FLAG); // incr_current_state();
 			}
@@ -117,41 +113,22 @@ static THD_FUNCTION(PiRegulator, arg) {
 		}
 
 		while(get_current_state()==CENTER_FLAG){ // no forward or backward
-			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
+			//chprintf((BaseSequentialStream *) &SD3, "\n centering  \n");
 			time = chVTGetSystemTime();
-			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
+			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2));
+			chprintf((BaseSequentialStream *) &SD3, "\n centering  %d", speed_correction); 
 			
 			if(abs(speed_correction) < ROTATION_THRESHOLD){
 				speed_correction = 0;
-				set_current_state(IDENTIFY_FLAG); //incr_current_state();
+				set_current_state(CENTER_FLAG); //incr_current_state();
 			}
 			if (enabled_motors){
-				right_motor_set_speed(ROTATION_COEFF * speed_correction);
+				right_motor_set_speed(-ROTATION_COEFF * speed_correction);
 				left_motor_set_speed(ROTATION_COEFF * speed_correction);
 			}
 			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
 			// [ms]->[system ticks]
 		}
-
-		/*
-		while(get_current_state()==APPROACH_FLAG){ // no rotation
-			chprintf((BaseSequentialStream *) &SD3, "\n\n approaching  \n\n");
-			time = chVTGetSystemTime();
-			speed = pi_regulator(VL53L0X_get_dist_mm(), APPROACH_DISTANCE);
-			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
-
-			if(abs(speed) < SPEED_THRESHOLD){
-				speed = 0;
-				set_current_state(ANIMATION); //incr_current_state();
-			}
-			if (enabled_motors){
-				right_motor_set_speed(speed);
-				left_motor_set_speed(speed);
-			}
-			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
-			// [ms]2[system ticks]
-		}
-		*/
 
 		while(get_current_state()==APPROACH_FLAG){ // forward
 			//chprintf((BaseSequentialStream *) &SD3, "\n\n approaching  \n\n");
@@ -165,35 +142,6 @@ static THD_FUNCTION(PiRegulator, arg) {
 		}
 
 		chThdYield();
-
-		/*
-		time = chVTGetSystemTime();
-		//chprintf((BaseSequentialStream *) &SD3, "-----done searching\n");
-		//computes the speed to give to the motors
-		//distance_cm is modified by the image processing thread
-		speed = pi_regulator(get_distance_cm(), GOAL_DISTANCE);
-		//computes a correction factor to let the robot rotate to be in front of the line
-		speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); // ATTENTION: ici line c'est la ligne verticale imprimée
-
-		//if the line is nearly in front of the camera, don't rotate
-		if(abs(speed_correction) < ROTATION_THRESHOLD){
-			speed_correction = 0;
-		}
-
-		if (enabled_motors){
-			//applies the speed from the PI regulator and the correction for the rotation
-			right_motor_set_speed(speed - ROTATION_COEFF * speed_correction);
-			left_motor_set_speed(speed + ROTATION_COEFF * speed_correction);
-		}
-		else {
-			//stop the motors, but remain enabled
-			right_motor_set_speed(0);
-			left_motor_set_speed(0);
-		}
-
-		//100Hz
-		chThdSleepUntilWindowed(time, time + MS2ST(10)); // [ms]2[system ticks]
-		*/
     }
 }
 
@@ -242,9 +190,3 @@ void toogle_enabled_motors() {
 void send_approach_flag(void){
 	chBSemSignal(&approach_flag);
 }
-
-/*
-void set_still_searching_line(bool set){
-	still_searching_line = set;
-}
-*/

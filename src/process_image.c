@@ -15,6 +15,7 @@
 
 static float distance_cm = 0;
 static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
+static uint16_t line_width = 0;
 
 // Extracts only the red pixels by default
 // But the color can be changed with plotImage Python code
@@ -128,8 +129,9 @@ bool verify_consistency(void){
 	return TRUE;
 }
 
-uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
-												// = "image"  ≠ buffer coming directly from camera
+uint16_t extract_line_width(uint8_t *buffer){ 	
+// "buffer" = "image" = once the intensities have been sorted out 
+//			≠ the buffer coming directly from camera
 
 	uint16_t i = 0, begin = 0, end = 0, width = 0;
 	uint8_t stop = 0, wrong_line = 0, line_not_found = 0;
@@ -200,11 +202,6 @@ uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensitie
 	}else{
 		last_width = width = (end - begin);
 		line_position = (begin + end)/2; //gives the line position.
-
-		if((10*VL53L0X_get_dist_mm()) < GOAL_DISTANCE){
-			//set_still_searching_line(false);
-		}
-		
 	}
 
 	//sets a maximum width or returns the measured width
@@ -233,9 +230,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 		//waits for the capture to be done
 		wait_image_ready();
 		//signals an image has been captured
-		if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
-			chBSemSignal(&image_ready_sem);
-		}
+		chBSemSignal(&image_ready_sem);
     }
 }
 
@@ -275,6 +270,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 			}
 			
 			lineWidth = extract_line_width(imageR);
+			line_width = lineWidth;
 
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){
@@ -294,13 +290,15 @@ static THD_FUNCTION(ProcessImage, arg) {
 		//divise_pour_moyenner();
 		actualise_consistency(max3(mean_intensities));
 
-		if(verify_consistency() && get_current_state()==IDENTIFY_FLAG){
-			announce_consistent_result(max3(mean_intensities));
-			if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
+		if(get_current_state()==IDENTIFY_FLAG){
+			if(verify_consistency()){
+				announce_consistent_result(max3(mean_intensities));
 				set_current_state(APPROACH_FLAG);
 			}
+			else{
+				chprintf((BaseSequentialStream *) &SD3, "\n inconsistent  \n");
+			}
 		}
-		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
     }
@@ -328,18 +326,15 @@ uint16_t get_line_position(void){
 	return line_position;
 }
 
+uint16_t get_line_width(void){
+	return line_width;
+}
+
+
 void process_image_start(void){
 	chThdCreateStatic(waProcessImage, sizeof(waProcessImage), NORMALPRIO, ProcessImage, NULL);
 	chThdCreateStatic(waCaptureImage, sizeof(waCaptureImage), NORMALPRIO, CaptureImage, NULL);
 }
-
-/*
-void select_color_detection(color_detection_t choice_detect_color){
-	// Set off the RGB LED
-	set_rgb_led(USED_RGB_LED, 0, 0, 0);
-	detect_color = choice_detect_color;
-}
-*/
 
 void animation_start(void){
 	chThdCreateStatic(waanimation, sizeof(waanimation), NORMALPRIO, animation, NULL);

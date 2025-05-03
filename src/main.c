@@ -43,33 +43,28 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
+
+static systime_t tim1 = 0;
+static systime_t tim2 = 0;
+
 int main(void)
 {
     halInit();
     chSysInit();
     mpu_init();
 
-    //starts the serial communication
     serial_start();
-    //start the USB communication
     usb_start();
-    //starts the camera
     dcmi_start();
 	po8030_start();
-	//inits the motors
 	motors_init();
-
-	//starts RGB LEDS and User button managment
 	spi_comm_start();
 
 	//init color detection mode: see process_image.h for values
 	//the color detection can be controled from plotImage Python code
 	//select_color_detection(BLUE_COLOR);
 
-	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
-
-	//stars the threads for the pi regulator and the processing of the image
 	VL53L0X_start();
 	pi_regulator_start();
 	process_image_start();
@@ -79,43 +74,7 @@ int main(void)
 	set_current_state(READY_FOR_NEW_FLAG);
 
 
-    /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
-
-		/*
-		volatile uint8_t ctrl_cmd;
-		// read control commands
-		if(!sdGetWouldBlock((BaseSequentialStream *) &SD3)){
-			ctrl_cmd = sdGet((BaseSequentialStream *) &SD3);
-		}
-		*/
-														/*
-														volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-														switch (ctrl_cmd) {								
-														
-														case 'R':
-														case 'r':
-															select_color_detection(RED_COLOR);
-															break;
-														case 'G':
-														case 'g':
-															select_color_detection(GREEN_COLOR);
-															break;
-														case 'B':
-														case 'b':
-															select_color_detection(BLUE_COLOR);
-															break;							
-														case 'D':
-														case 'd':
-															select_color_detection(DETECT_BIGGEST_INTENSITY);
-															break;
-														
-														case 'M':
-														case 'm':
-															toogle_enabled_motors();
-															break;	
-														}
-														*/
 			
 		if(get_current_state()==READY_FOR_NEW_FLAG){
 			
@@ -123,14 +82,19 @@ int main(void)
 				chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 				i++;
 			}
-			
+
+			if(each_n_millisec(500)){
+				chprintf((BaseSequentialStream *) &SD3, "\n line POS  %d", get_line_position()); 
+				chprintf((BaseSequentialStream *) &SD3, "\n line WIDTH  %d", get_line_width()); 
+			}
+
 			if (button_is_pressed()) {
+				i = 0;
 				set_current_state(SEARCH_FLAG);
 			}
-			
 		}
 		chThdYield(); //chThdSleepMilliseconds(200); 
-    }
+    } 
 }
 
 #define STACK_CHK_GUARD 0xe2dee396
@@ -139,4 +103,13 @@ uintptr_t __stack_chk_guard = STACK_CHK_GUARD;
 void __stack_chk_fail(void)
 {
     chSysHalt("Stack smashing detected");
+}
+
+bool each_n_millisec(uint16_t n){
+	tim2 = chVTGetSystemTime();
+	if((tim2 - tim1) > MS2ST(n)){
+		tim1 = tim2;
+		return TRUE;
+	}
+	return FALSE;
 }

@@ -27,6 +27,7 @@ typedef enum {
 
 float get_distance_cm(void);
 uint16_t get_line_position(void);
+uint16_t get_line_width(void);
 void process_image_start(void);
 //void select_color_detection(color_detection_t choice_detect_color);
 
