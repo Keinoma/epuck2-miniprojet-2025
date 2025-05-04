@@ -11,6 +11,7 @@
 #include "main.h"
 #include "process_image.h"
 #include "fsm.h"
+#include "animation.h"
 
 static BSEMAPHORE_DECL(approach_flag, TRUE);
 
@@ -44,6 +45,8 @@ void halt_motors(void){
 	left_motor_set_speed(0);
 	chprintf((BaseSequentialStream *) &SD3, "\n\n halting  \n\n");
 }
+
+
 
 //simple PI regulator implementation
 int16_t pi_regulator(float distance, float goal){
@@ -111,7 +114,8 @@ static THD_FUNCTION(PiRegulator, arg) {
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				set_current_state(CENTER_FLAG); // incr_current_state();
+				set_current_animation(CAT);
+				set_current_state(ANIMATION); // incr_current_state();
 			}
 			
 		}

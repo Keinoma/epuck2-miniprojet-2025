@@ -10,9 +10,10 @@
 #include <camera/po8030.h>
 #include <chprintf.h>
 #include <sensors/VL53L0X/VL53L0X.h>
-#include <audio/play_sound_file.h>
-#include <audio/play_melody.h>
+#include <sdio.h>
 #include <audio/audio_thread.h>
+#include <audio/play_melody.h>
+#include <audio/play_sound_file.h>
 #include <button.h>
 
 
@@ -24,6 +25,7 @@
 #include "pi_regulator.h"
 #include "process_image.h"
 #include "fsm.h"
+#include "animation.h"
 
 void SendUint8ToComputer(uint8_t* data, uint16_t size) 
 {
@@ -61,6 +63,20 @@ int main(void)
 
 	//starts RGB LEDS and User button managment
 	spi_comm_start();
+
+	//starts DAC
+	dac_start();
+
+	//starts sd card module
+	sdio_start();
+    sdio_connect();
+
+	//starts audio modules
+	playMelodyStart();
+	playSoundFileStart();
+
+	//sets volume
+	setSoundFileVolume(CURRENT_VOLUME);
 
 	//init color detection mode: see process_image.h for values
 	//the color detection can be controled from plotImage Python code
@@ -119,14 +135,20 @@ int main(void)
 			
 		if(get_current_state()==READY_FOR_NEW_FLAG){
 			
+
+
 			if (i == 0) {
 				chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 				i++;
 			}
 			
 			if (button_is_pressed()) {
+				//set_current_animation(i-1);
+				//set_current_state(ANIMATION);
+				//i++;
 				set_current_state(SEARCH_FLAG);
 			}
+			
 			
 		}
 		chThdYield(); //chThdSleepMilliseconds(200); 

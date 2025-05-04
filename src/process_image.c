@@ -306,19 +306,7 @@ static THD_FUNCTION(ProcessImage, arg) {
     }
 }
 
-static THD_WORKING_AREA(waanimation, 256);
-static THD_FUNCTION(animation, arg) {
 
-    chRegSetThreadName(__FUNCTION__);
-    (void)arg;
-
-	while(get_current_state()==ANIMATION){
-		chprintf((BaseSequentialStream *) &SD3, "\n\n animation  \n\n");
-		set_current_state(SEARCH_FLAG);
-	}
-
-	chThdYield();
-}
 
 float get_distance_cm(void){
 	return distance_cm;
@@ -340,7 +328,3 @@ void select_color_detection(color_detection_t choice_detect_color){
 	detect_color = choice_detect_color;
 }
 */
-
-void animation_start(void){
-	chThdCreateStatic(waanimation, sizeof(waanimation), NORMALPRIO, animation, NULL);
-}

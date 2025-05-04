@@ -13,6 +13,7 @@ CSRC += ./main.c \
 		./fsm.c \
 		./pi_regulator.c \
 		./process_image.c \
+		./animation.c \
 
 #Header folders to include
 INCDIR += 

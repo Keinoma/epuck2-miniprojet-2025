@@ -1,0 +1,128 @@
+#include <ch.h>
+#include <hal.h>
+#include <chprintf.h>
+#include <usbcfg.h>
+#include <leds.h> //RGB LED used for interaction with plotImage Python code
+#include <audio/play_sound_file.h>
+
+#include "process_image.h"
+#include "pi_regulator.h"
+#include "main.h"
+#include "animation.h"
+#include "fsm.h"
+
+static uint8_t current_country = CAT;
+
+uint8_t get_current_animation(void)
+{
+    return current_country;
+}
+
+void set_current_animation(uint8_t country)
+{
+    current_country = country;
+}
+
+void set_all_RGB_LED(uint8_t RED, uint8_t GREEN, uint8_t BLUE)
+{
+    set_rgb_led(LED2, RED, GREEN, BLUE);
+    set_rgb_led(LED4, RED, GREEN, BLUE);
+    set_rgb_led(LED6, RED, GREEN, BLUE);
+    set_rgb_led(LED8, RED, GREEN, BLUE);
+}
+
+static THD_WORKING_AREA(waAnimation, 256);
+static THD_FUNCTION(Animation, arg)
+{
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+    while (1)
+    {
+
+        while (get_current_state() == ANIMATION)
+        {
+
+            switch (current_country)
+            {
+            case 0:                                              // CAT
+                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                waitSoundFileHasFinished();
+                set_current_state(READY_FOR_NEW_FLAG);
+                break;
+
+            case 1: // CHINA
+                playSoundFile("china.wav", SF_SIMPLE_PLAY);
+                // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                set_all_RGB_LED(100, 0, 0);
+
+                for (size_t j = 0; j < 10; j++)
+                {
+                    go_forward();
+                    chThdSleepMilliseconds(400);
+                    go_backward();
+                    chThdSleepMilliseconds(400);
+                }
+                break;
+
+            case 2: // LOVERUSSIA
+                playSoundFile("russia.wav", SF_SIMPLE_PLAY);
+
+                set_rgb_led(LED2, 100, 0, 0);
+                set_rgb_led(LED4, 0, 0, 100);
+                set_rgb_led(LED6, 100, 100, 100);
+                chThdSleepMilliseconds(4000);
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                halt_motors();
+                clear_leds();
+                set_current_state(READY_FOR_NEW_FLAG);
+                break;
+
+            case 3: // IRAN
+                playSoundFile("iran.wav", SF_SIMPLE_PLAY);
+
+                for (size_t j = 0; j < 11; j++)
+                {
+                    set_all_RGB_LED(100, 100, 0);
+                    chThdSleepMilliseconds(200);
+                    set_all_RGB_LED(0, 0, 0);
+                    chThdSleepMilliseconds(200);
+                }
+                break;
+
+            case 4: // GREENLAND
+                playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
+
+                go_forward();
+
+                chThdSleepMilliseconds(800);
+
+                halt_motors();
+
+                for (size_t j = 0; j < 75; j++)
+                {
+                    set_all_RGB_LED(0, 100, 0);
+                    chThdSleepMilliseconds(200);
+                    set_all_RGB_LED(0, 0, 0);
+                    chThdSleepMilliseconds(200);
+                }
+                break;
+
+            default:
+                break;
+            }
+            stopCurrentSoundFile();
+            waitSoundFileHasFinished();
+            halt_motors();
+            clear_leds();
+            set_current_state(READY_FOR_NEW_FLAG);
+        }
+    }
+}
+
+void animation_start(void)
+{
+    chThdCreateStatic(waAnimation, sizeof(waAnimation), NORMALPRIO, Animation, NULL);
+}
