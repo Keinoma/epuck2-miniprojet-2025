@@ -40,6 +40,8 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
+static bool awb_status;
+
 int main(void)
 {
     halInit();
@@ -53,6 +55,7 @@ int main(void)
     //starts the camera
     dcmi_start();
 	po8030_start();
+	awb_status = po8030_set_awb(1);
 	//inits the motors
 	motors_init();
 
@@ -72,19 +75,18 @@ int main(void)
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) { 
-		volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-		if(ctrl_cmd == 'f'){
-			announce_flag();
+		/*volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
+		switch(ctrl_cmd){
+			case 'f':
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
-		}
+			announce_flag();
+			toogle_selected_line();
 
-		/*
-		volatile uint8_t ctrl_cmd;
-		// read control commands
-		if(!sdGetWouldBlock((BaseSequentialStream *) &SD3)){
-			ctrl_cmd = sdGet((BaseSequentialStream *) &SD3);
-		}
-		*/
+			case 'r':
+			acr_depuis_main();
+			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
+			toogle_selected_line();
+			*/
 														/*
 														volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
 														switch (ctrl_cmd) {								
@@ -112,8 +114,7 @@ int main(void)
 															break;	
 														}
 														*/
-			
-
+		
 		
     	//waits 0.2 second
 		chThdSleepMilliseconds(200);

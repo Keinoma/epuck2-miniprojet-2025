@@ -3,6 +3,7 @@
 #include <chprintf.h>
 #include <usbcfg.h>
 #include <camera/po8030.h>
+#include <leds.h>
 
 //RGB LED used for interaction with plotImage Python code
 #include <leds.h>
@@ -18,7 +19,8 @@ static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 // But the color can be changed with plotImage Python code
 static color_detection_t detect_color = RED_COLOR;
 static line_selection_t selected_line = TOP_LINE;
-static uint16_t selected_line_value = 200;
+static uint16_t selected_line_value = 0;
+static bool main_acr_ok = FALSE;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -78,7 +80,7 @@ void divise_pour_moyenner(void){
 	}
 }
 
-void annonce_consistent_result(uint8_t consistent_result){
+void announce_consistent_result(uint8_t consistent_result){
 	/*
 	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
 	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
@@ -87,20 +89,26 @@ void annonce_consistent_result(uint8_t consistent_result){
 	*/
 
 	switch(consistent_result){
+
 		case I_DONT_KNOW:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
+			set_rgb_led(LED2, 255, 255, 255);
 			break;
 		case TOO_SMALL:
 			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----  \n\n");
+			set_rgb_led(LED2, 20, 20, 20);
 			break;
 		case 0:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n\n\n");
+			set_rgb_led(LED2, 255, 0, 0);
 			break;
 		case 1:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc GREEN----- \n\n\n");
+			set_rgb_led(LED2, 0, 255, 0);
 			break;
 		case 2:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n\n\n");
+			set_rgb_led(LED2, 0, 0, 255);
 			break;
 	}
 }
@@ -120,7 +128,7 @@ void announce_flag(void){
 		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
 	}
 	else{
-		chprintf((BaseSequentialStream *) &SD3, "NEPAL\n");
+		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n");
 	}
 }
 
@@ -145,16 +153,6 @@ bool verify_consistency(void){
 		}
 	}
 	return TRUE;
-}
-
-void change_line_focus(void){
-	selected_line = !selected_line;
-	if(selected_line == BOTTOM_LINE){
-		selected_line_value = BOTTOM_LINE_VALUE;
-	}
-	else{
-		selected_line_value = TOP_LINE_VALUE;
-	}
 }
 
 uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
@@ -322,10 +320,16 @@ static THD_FUNCTION(ProcessImage, arg) {
 		//divise_pour_moyenner();
 		actualise_consistency(max3(mean_intensities));
 		if(verify_consistency()){
-			//annonce_consistent_result(max3(mean_intensities));
-			flag[selected_line] = max3(mean_intensities);
+			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
+			announce_consistent_result(max3(mean_intensities));
+			if(selected_line_value >= 450){
+				selected_line_value = 0;
+			}
+			else{
+				selected_line_value += 20;
+			}
+			//flag[selected_line] = max3(mean_intensities);
 		}
-		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
     }
@@ -361,4 +365,19 @@ void incr_selected_line_value(uint8_t a){
 
 uint16_t get_selected_line_value(void){
 	return selected_line_value;
+}
+
+void toogle_selected_line(void){
+	if(selected_line == TOP_LINE){
+		selected_line = BOTTOM_LINE;
+		selected_line_value = BOTTOM_LINE_VALUE;
+	}
+	else{
+		selected_line = TOP_LINE;
+		selected_line_value = TOP_LINE_VALUE;
+	}
+}
+
+void acr_depuis_main(void){
+	main_acr_ok = TRUE;
 }
