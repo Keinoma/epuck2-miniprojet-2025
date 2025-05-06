@@ -37,6 +37,8 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
+static uint8_t sert_a_rien;
+
 int main(void)
 {
     halInit();
@@ -50,6 +52,8 @@ int main(void)
     //starts the camera
     dcmi_start();
 	po8030_start();
+	sert_a_rien = po8030_set_awb(0);
+	sert_a_rien = po8030_set_rgb_gain(93, 94, 96);
 	//inits the motors
 	motors_init();
 
