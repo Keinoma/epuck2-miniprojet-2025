@@ -30,6 +30,7 @@ extern "C" {
 #define ROTATION_THRESHOLD		10
 #define SPEED_THRESHOLD         40
 #define ROTATION_COEFF			2 
+#define DELTA_TIME_ROTA         400
 
 
 #define SEARCH_DIST_MIN 150 //en mm, y'a un offset

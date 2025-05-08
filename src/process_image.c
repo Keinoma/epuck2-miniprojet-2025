@@ -61,6 +61,7 @@ uint8_t max3(uint32_t* tab){
 		return I_DONT_KNOW; 	// we have an equality or error
 	}
 }
+
 void nettoyage_de_printemps(void){
 	for(uint8_t i = 0 ; i<NB_COLOURS_DETECTABLE ; i++){
 		intensities[i] = 0;
@@ -111,7 +112,7 @@ void announce_consistent_result(uint8_t consistent_result){
 
 void announce_flag(void){
 	if(flag[MID_LINE] == LINE_IS_RED){
-		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n"); //just to be sure
+		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n"); 
 		return;
 	}
 	else if(flag[MID_LINE] == LINE_IS_BLUE){
@@ -152,11 +153,13 @@ void announce_flag_v2(void){
 	}
 	*/
 
-	for (size_t i = 0; i < 3; i++)
+	for (uint8_t i = 0; i < 3; i++)
 	{
-		if(flag[i]> ENOUGH_RED){
+		if(flag[i]> ENOUGH_COLOR_REPETITION){
 			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
-			//set_current_country(i);
+			set_current_country(i);
+			set_current_state(ANIMATION);
+			erease_flag();
 		}
 	}
 	
@@ -289,7 +292,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 		//waits for the capture to be done
 		wait_image_ready();
 		//signals an image has been captured
-		if(get_current_state()==IDENTIFY_FLAG){ // just to be sure
+		if(get_current_state()==IDENTIFY_FLAG){ 
 			chBSemSignal(&image_ready_sem);
 		}
     }
@@ -419,5 +422,12 @@ void toogle_selected_line(void){
 		selected_line_value = TOP_LINE_VALUE;
 		detection_envoyable = TRUE;
 		//chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
+	}
+}
+
+void erease_flag(void){
+	for (size_t i = 0; i < 3; i++)
+	{
+		flag[i]=0;
 	}
 }

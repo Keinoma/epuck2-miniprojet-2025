@@ -14,20 +14,20 @@
 #include "animation.h"
 
 static BSEMAPHORE_DECL(approach_flag, TRUE);
-
 static bool enabled_motors = false;
-//static bool still_searching_line = true;
+systime_t time_a = 0;
+systime_t time_b = 0;
 
 void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
 	left_motor_set_speed(-SPEED_TURN);
-	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating ccw  \n\n");
+	//chprintf((BaseSequentialStream *) &SD3, "\n\n rotating ccw  \n\n");
 }
 
 void rotate_cw(void){
 	right_motor_set_speed(-SPEED_TURN);
 	left_motor_set_speed(SPEED_TURN);
-	chprintf((BaseSequentialStream *) &SD3, "\n\n rotating cw  \n\n");
+	//chprintf((BaseSequentialStream *) &SD3, "\n\n rotating cw  \n\n");
 }
 
 void go_forward(void){
@@ -84,10 +84,12 @@ static THD_FUNCTION(PiRegulator, arg) {
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
 
-    systime_t time;
-	systime_t time_finnish_rota;
-    int16_t speed = 0;
+	
+    //int16_t speed = 0;
     int16_t speed_correction = 0;
+
+	// so they dont remain uninitialized
+    systime_t time = chVTGetSystemTime();
 
     while(1){
 
@@ -101,23 +103,30 @@ static THD_FUNCTION(PiRegulator, arg) {
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
 				set_current_state(FINNISH_ROTATION); // incr_current_state();
-				time_finnish_rota = chVTGetSystemTime();
-			}
-	
-			
-		}
+				begin_time_measure();
+			}		
+		} 
 
 		while(get_current_state()==FINNISH_ROTATION){
 			rotate_ccw();
-			systime_t time_ponctuel = chVTGetSystemTime();
-			if(time_ponctuel > (time_finnish_rota + MS2ST(750)))
-			{
+			time_b = chVTGetSystemTime();
+			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				set_current_animation(CAT);
-				set_current_state(ANIMATION); // incr_current_state();
+				//set_current_country(CAT);
+				set_current_state(IDENTIFY_FLAG); // incr_current_state();
 			}
-			
+		}
+
+		while(get_current_state()==PREPARE_NEXT_DETECTION){
+			rotate_ccw();
+			time_b = chVTGetSystemTime();
+			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA*4))){
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				//set_current_country(CAT);
+				set_current_state(SEARCH_FLAG); // incr_current_state();
+			}
 		}
 
 		while(get_current_state()==CENTER_FLAG){ // no forward or backward
@@ -247,6 +256,9 @@ void send_approach_flag(void){
 	chBSemSignal(&approach_flag);
 }
 
+void begin_time_measure(void){
+	time_a = chVTGetSystemTime();
+}
 /*
 void set_still_searching_line(bool set){
 	still_searching_line = set;

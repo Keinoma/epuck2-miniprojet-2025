@@ -13,7 +13,8 @@ void rotate_ccw(void);
 void go_forward(void);
 void go_backward(void);
 void halt_motors(void);
+void begin_time_measure(void);
 //void set_still_searching_line(bool set);
-void turnAround_start(void);
+//void turnAround_start(void);
 
 #endif /* PI_REGULATOR_H */

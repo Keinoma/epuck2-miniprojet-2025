@@ -61,7 +61,7 @@ int main(void)
     dcmi_start();
 	po8030_start();
 	po8030_set_awb(0);
-	po8030_set_rgb_gain(85, 79, 101);
+	po8030_set_rgb_gain(77, 79, 101);
 	//inits the motors
 	motors_init();
 
@@ -152,7 +152,7 @@ int main(void)
 			
 			
 		}
-		chThdYield(); //chThdSleepMilliseconds(200); 
+		chThdSleepMilliseconds(400); 
     }
 }
 

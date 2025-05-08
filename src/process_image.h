@@ -10,16 +10,16 @@
 #define BOTTOM_LINE_VALUE 420
 
 #define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
-#define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
+#define MEAN_BUFFERS 2			// To detect a colour ->mean over n buffers to avoid errors
 								// ctrl+F in process_image.c "MEAN_BUFFERmax"
-#define CONSISTENT_ENOUGH 6		// Experimental value
+#define CONSISTENT_ENOUGH 5		// Experimental value
 #define THRESHOLD_DIFF 15000	// Experimental value
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
 #define LINE_IS_RED 0
 #define LINE_IS_GREEN 1
 #define LINE_IS_BLUE 2
-#define ENOUGH_RED 3
+#define ENOUGH_COLOR_REPETITION 3
 
 
 //List of detection color
@@ -46,6 +46,7 @@ void nettoyage_de_printemps(void);
 void announce_consistent_result(uint8_t consistent_result);
 void announce_flag(void);
 void announce_flag_v2(void);
+void erease_flag(void);
 
 void add_for_average(void);
 void divise_pour_moyenner(void);
