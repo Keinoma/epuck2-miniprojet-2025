@@ -16,6 +16,7 @@
 #include <audio/play_sound_file.h>
 #include <button.h>
 
+//mini commit pour améliorer l'interface graphique
 
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
