@@ -13,6 +13,7 @@
 #include "pi_regulator.h"
 #include "main.h"
 #include "fsm.h"
+#include "animation.h"
 
 static float distance_cm = 0;
 static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
@@ -156,7 +157,8 @@ void announce_flag_v2(void){
 	{
 		if(flag[i]> ENOUGH_RED){
 			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
-			//set_current_country(i);
+			set_current_country(i);
+			set_current_state(ANIMATION);
 		}
 	}
 	

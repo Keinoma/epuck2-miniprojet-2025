@@ -11,7 +11,7 @@
 #include "animation.h"
 #include "fsm.h"
 
-static uint8_t current_country = CAT;
+static uint8_t current_country = CHINA;
 
 uint8_t get_current_country(void)
 {
@@ -46,15 +46,9 @@ static THD_FUNCTION(Animation, arg)
 
             switch (current_country)
             {
-            case 0:                                              // CAT
-                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
-                waitSoundFileHasFinished();
-                set_current_state(READY_FOR_NEW_FLAG);
-                break;
 
-            case 1: // CHINA
+            case 0: // CHINA
                 playSoundFile("china.wav", SF_SIMPLE_PLAY);
-                // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
                 set_all_RGB_LED(100, 0, 0);
 
                 for (size_t j = 0; j < 10; j++)
@@ -63,6 +57,19 @@ static THD_FUNCTION(Animation, arg)
                     chThdSleepMilliseconds(400);
                     go_backward();
                     chThdSleepMilliseconds(400);
+                }
+                break;
+
+
+            case 1: // IRAN
+                playSoundFile("iran.wav", SF_SIMPLE_PLAY);
+
+                for (size_t j = 0; j < 11; j++)
+                {
+                    set_all_RGB_LED(100, 100, 0);
+                    chThdSleepMilliseconds(200);
+                    set_all_RGB_LED(0, 0, 0);
+                    chThdSleepMilliseconds(200);
                 }
                 break;
 
@@ -80,19 +87,8 @@ static THD_FUNCTION(Animation, arg)
                 set_current_state(READY_FOR_NEW_FLAG);
                 break;
 
-            case 3: // IRAN
-                playSoundFile("iran.wav", SF_SIMPLE_PLAY);
 
-                for (size_t j = 0; j < 11; j++)
-                {
-                    set_all_RGB_LED(100, 100, 0);
-                    chThdSleepMilliseconds(200);
-                    set_all_RGB_LED(0, 0, 0);
-                    chThdSleepMilliseconds(200);
-                }
-                break;
-
-            case 4: // GREENLAND
+            case 3: // GREENLAND
                 playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
 
                 go_forward();

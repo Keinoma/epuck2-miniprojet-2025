@@ -35,7 +35,7 @@ extern "C" {
 #define SEARCH_DIST_MIN 150 //en mm, y'a un offset
 #define APPROACH_DIST 100 //en mm, y'a un offset
 
-#define CURRENT_VOLUME 5 //valeur entre 5 et 50
+#define CURRENT_VOLUME 15 //valeur entre 5 et 50
 
 
 //RGB LED used for interaction with plotImage Python code

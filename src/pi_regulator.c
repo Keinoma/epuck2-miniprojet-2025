@@ -110,12 +110,11 @@ static THD_FUNCTION(PiRegulator, arg) {
 		while(get_current_state()==FINNISH_ROTATION){
 			rotate_ccw();
 			systime_t time_ponctuel = chVTGetSystemTime();
-			if(time_ponctuel > (time_finnish_rota + MS2ST(750)))
+			if(time_ponctuel > (time_finnish_rota + MS2ST(300)))
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				set_current_animation(CAT);
-				set_current_state(ANIMATION); // incr_current_state();
+				set_current_state(IDENTIFY_FLAG);
 			}
 			
 		}

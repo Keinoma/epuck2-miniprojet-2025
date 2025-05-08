@@ -3,7 +3,6 @@
 
 enum country
 {
-    CAT,
     CHINA,
     LOVERUSSIA,
     IRAN,
