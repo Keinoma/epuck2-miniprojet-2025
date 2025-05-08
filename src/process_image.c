@@ -245,16 +245,14 @@ static THD_FUNCTION(CaptureImage, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-	
+	po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+	dcmi_enable_double_buffering();
+	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
+	dcmi_prepare();
 
     while(1){
-
 		//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
 		po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
-		dcmi_enable_double_buffering();
-		dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
-		dcmi_prepare();
-
         //starts a capture
 		dcmi_capture_start();
 		//waits for the capture to be done
@@ -324,7 +322,8 @@ static THD_FUNCTION(ProcessImage, arg) {
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			announce_consistent_result(max3(mean_intensities));
 			flag[selected_line] = max3(mean_intensities);
-			toogle_selected_line();
+			incr_selected_line_value();
+			chprintf((BaseSequentialStream *) &SD3, "-------\n");
 		}
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
@@ -350,12 +349,12 @@ void select_color_detection(color_detection_t choice_detect_color){
 	detect_color = choice_detect_color;
 }
 
-void incr_selected_line_value(uint8_t a){
-	if(a == 0){
-		selected_line_value += 20;
+void incr_selected_line_value(void){
+	if(selected_line_value > 450){
+		selected_line_value = 0;
 	}
 	else{
-		selected_line_value -= 20;
+		selected_line_value += 20;
 	}
 }
 

@@ -9,9 +9,9 @@
 #define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
 								// ctrl+F in process_image.c "MEAN_BUFFERmax"
 #define CONSISTENT_ENOUGH 8		// Experimental value
-#define THRESHOLD_RED 1			// Experimental value
-#define THRESHOLD_GREEN 1		// Experimental value
-#define THRESHOLD_BLUE 1		// Experimental value
+#define THRESHOLD_RED 10000			// Experimental value
+#define THRESHOLD_GREEN 20000		// Experimental value
+#define THRESHOLD_BLUE 10000		// Experimental value
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
 #define LINE_IS_RED 3			// car le array sera initialiés à {0, 0, 0}
@@ -49,7 +49,7 @@ void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
 
-void incr_selected_line_value(uint8_t a);
+void incr_selected_line_value(void);
 uint16_t get_selected_line_value(void);
 void toogle_selected_line(void);
 
