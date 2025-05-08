@@ -18,6 +18,11 @@
 #define THRESHOLD_BLUE 20000	// Experimentally
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
+#define LINE_IS_RED 0
+#define LINE_IS_GREEN 1
+#define LINE_IS_BLUE 2
+#define THRESHOLD_DIFF 15000
+#define ENOUGH_RED 3
 
 
 //List of detection color
