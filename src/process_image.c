@@ -12,6 +12,7 @@
 
 static float distance_cm = 0;
 static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
+static uint16_t line_value = 0;
 
 // Extracts only the red pixels by default
 // But the color can be changed with plotImage Python code
@@ -113,7 +114,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 	
     while(1){
 		//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
-		po8030_advanced_config(FORMAT_RGB565, 0, USED_LINE, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+		po8030_advanced_config(FORMAT_RGB565, 0, line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
 		dcmi_enable_double_buffering();
 		dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
 		dcmi_prepare();
@@ -210,4 +211,13 @@ void select_color_detection(color_detection_t choice_detect_color){
 	// Set off the RGB LED
 	set_rgb_led(USED_RGB_LED, 0, 0, 0);
 	detect_color = choice_detect_color;
+}
+
+void change_line(void){
+	if(line_value > 450){
+		line_value = 0;
+	}
+	else{
+		line_value += 20;
+	}
 }

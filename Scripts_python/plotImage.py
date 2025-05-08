@@ -194,6 +194,9 @@ class serial_thread(Thread):
 
     def toogle_motors_cmd(self, val):
         self.port.write('m'.encode('utf-8'))
+    
+    def change_line_cmd(self,val):
+        self.port.write('c'.encode('utf-8'))
 
     #tell the plot need to be updated
     def tell_to_update_plot(self):
@@ -255,6 +258,7 @@ redDetectAx         = plt.axes([0.5, 0.125, 0.15, 0.04])
 greenDetectAx       = plt.axes([0.5, 0.075, 0.15, 0.04])
 blueDetectAx        = plt.axes([0.5, 0.025, 0.15, 0.04])
 motorsEnableAx      = plt.axes([0.7, 0.075, 0.2, 0.04])
+changeLineAx        = plt.axes([0.7, 0.025, 0.2, 0.04])
 
 #config of the buttons, sliders and radio buttons
 receiveButton           = Button(receiveAx, 'Start reading', color=colorAx, hovercolor='0.975')
@@ -264,6 +268,7 @@ redDetectButton         = Button(redDetectAx, 'Red detection', color=colorAx, ho
 greenDetectButton       = Button(greenDetectAx, 'Green detection', color=colorAx, hovercolor='0.975')
 blueDetectButton        = Button(blueDetectAx, 'Blue detection', color=colorAx, hovercolor='0.975')
 enableMotorsButton      = Button(motorsEnableAx, 'Toogle motor\'s enable', color=colorAx, hovercolor='0.975')
+changeLineButton        = Button(changeLineAx, 'Change Line', color=colorAx, hovercolor='0.975')
 
 #callback config of the buttons, sliders and radio buttons
 receiveButton.on_clicked(reader_thd.setContReceive)
@@ -272,6 +277,7 @@ redDetectButton.on_clicked(reader_thd.send_red_cmd)
 greenDetectButton.on_clicked(reader_thd.send_green_cmd)
 blueDetectButton.on_clicked(reader_thd.send_blue_cmd)
 enableMotorsButton.on_clicked(reader_thd.toogle_motors_cmd)
+changeLineButton.on_clicked(reader_thd.change_line_cmd)
 
 #starts the matplotlib main
 plt.show()

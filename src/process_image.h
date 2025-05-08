@@ -18,5 +18,6 @@ float get_distance_cm(void);
 uint16_t get_line_position(void);
 void process_image_start(void);
 void select_color_detection(color_detection_t choice_detect_color);
+void change_line(void);
 
 #endif /* PROCESS_IMAGE_H */

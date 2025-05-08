@@ -92,6 +92,8 @@ int main(void)
 			case 'm':
 				toogle_enabled_motors();
 				break;
+			case 'c':
+				change_line();
 		}
     	//waits 0.2 second
 		chThdSleepMilliseconds(200);
