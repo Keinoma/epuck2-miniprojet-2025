@@ -12,16 +12,13 @@
 #define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
 #define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
 								// ctrl+F in process_image.c "MEAN_BUFFERmax"
-#define CONSISTENT_ENOUGH 8		// Experimentally
-#define THRESHOLD_RED 20000		// Experimentally
-#define THRESHOLD_GREEN 10000	// Experimentally
-#define THRESHOLD_BLUE 20000	// Experimentally
+#define CONSISTENT_ENOUGH 6		// Experimental value
+#define THRESHOLD_DIFF 15000	// Experimental value
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
 #define LINE_IS_RED 0
 #define LINE_IS_GREEN 1
 #define LINE_IS_BLUE 2
-#define THRESHOLD_DIFF 15000
 #define ENOUGH_RED 3
 
 
