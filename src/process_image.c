@@ -20,6 +20,7 @@ static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 static color_detection_t detect_color = RED_COLOR;
 static line_selection_t selected_line = TOP_LINE;
 static uint16_t selected_line_value = TOP_LINE_VALUE;
+static bool detection_envoyable = FALSE;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -33,30 +34,29 @@ static uint32_t mean_intensities[3] = {0, 0, 0}; // uint32_t is enough, ctrl+F i
 static uint8_t max_3_intensities = 0;
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint16_t flag[2] = {0, 0}; //0:TOP_LINE 1:BOTTOM_LINE
+static uint16_t flag[5] = {0}; //0:red, 1:green, 2:blue, 3:small, 4:idk
 
 
 uint8_t max3(uint32_t* tab){
-	if(tab[0]<THRESHOLD_RED && tab[1]<THRESHOLD_GREEN && tab[2]<THRESHOLD_BLUE){
+	if(tab[0]<THRESHOLD_DIFF && tab[1]<THRESHOLD_DIFF && tab[2]<THRESHOLD_DIFF){
 		return TOO_SMALL;	// intensities too small
 	}
-	else if((tab[0]-THRESHOLD_RED)>tab[1] && (tab[0]-THRESHOLD_RED)>tab[2])
+	else if((tab[0]-THRESHOLD_DIFF)>tab[1] && (tab[0]-THRESHOLD_DIFF)>tab[2])
 	{
-		return 0;	// it's red
+		return LINE_IS_RED;	// it's red
 	}
-	else if ((tab[1]-THRESHOLD_GREEN)>tab[0] && (tab[1]-THRESHOLD_GREEN)>tab[2])
+	else if ((tab[1]-THRESHOLD_DIFF)>tab[0] && (tab[1]-THRESHOLD_DIFF)>tab[2])
 	{
-		return 1;	// it's green
+		return LINE_IS_GREEN;	// it's green
 	}
-	else if ((tab[2]-THRESHOLD_BLUE)>tab[0] && (tab[2]-THRESHOLD_BLUE)>tab[1])
+	else if ((tab[2]-THRESHOLD_DIFF)>tab[0] && (tab[2]-THRESHOLD_DIFF)>tab[1]) 
 	{
-		return 2;	// it's blue
+		return LINE_IS_BLUE;	// it's blue
 	}
 	else{
 		return I_DONT_KNOW; 	// wh have an equality or error
 	}
 }
-
 void nettoyage_de_printemps(void){
 
 	for(uint8_t i = 0 ; i<NB_COLOURS_DETECTABLE ; i++){
@@ -80,12 +80,6 @@ void divise_pour_moyenner(void){
 }
 
 void announce_consistent_result(uint8_t consistent_result){
-	/*
-	chprintf((BaseSequentialStream *) &SD3, " RED %d\n", tab[0]);
-	chprintf((BaseSequentialStream *) &SD3, " 		GREEN %d\n", tab[1]);
-	chprintf((BaseSequentialStream *) &SD3, "				 BLUE %d\n", tab[2]);
-	uint8_t max_3 = max3(tab); // avec paramètre = uint32_t* tab
-	*/
 
 	switch(consistent_result){
 
@@ -113,22 +107,56 @@ void announce_consistent_result(uint8_t consistent_result){
 }
 
 void announce_flag(void){
-	if(flag[TOP_LINE] == I_DONT_KNOW){
-		chprintf((BaseSequentialStream *) &SD3, "idk\n");
+	if(flag[MID_LINE] == LINE_IS_RED){
+		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n"); //just to be sure
+		return;
 	}
-	else if(flag[TOP_LINE] == LINE_IS_GREEN){
-		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
-	}
-	else if(flag[TOP_LINE] == LINE_IS_BLUE){
+	else if(flag[MID_LINE] == LINE_IS_BLUE){
 		chprintf((BaseSequentialStream *) &SD3, "RUSSIA\n");
+		return;
 	}
-	//at this point, we are sure that TOP_LINE is red
-	else if(flag[BOTTOM_LINE] == LINE_IS_RED){
+	else if((flag[TOP_LINE] == LINE_IS_GREEN)){
+		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
+		return;
+	}
+	else if(flag[TOP_LINE] == LINE_IS_RED){
 		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
+		return;
 	}
 	else{
-		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n");
+		chprintf((BaseSequentialStream *) &SD3, "idk\n");
+		return;
 	}
+}
+
+void announce_flag_v2(void){
+
+	/*
+	if (flag[0]> ENOUGH_RED)
+	{
+		//set_current_country(0); //china
+		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
+	}
+	
+	if (flag[1]> ENOUGH_GREEN){
+		//set_current_country(1); //IRAN
+		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
+	}
+	
+	if (flag[2]> ENOUGH_BLUE){
+		//set_current_country(2); //RUSSIA
+		chprintf((BaseSequentialStream *) &SD3, "RUSSIA\n");
+	}
+	*/
+
+	for (size_t i = 0; i < 3; i++)
+	{
+		if(flag[i]> ENOUGH_RED){
+			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
+			//set_current_country(i);
+		}
+	}
+	
 }
 
 void init_consistency(void){
@@ -318,13 +346,20 @@ static THD_FUNCTION(ProcessImage, arg) {
 		}
 		//divise_pour_moyenner();
 		actualise_consistency(max3(mean_intensities));
+
 		if(verify_consistency()){
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			announce_consistent_result(max3(mean_intensities));
-			flag[selected_line] = max3(mean_intensities);
-			incr_selected_line_value();
-			chprintf((BaseSequentialStream *) &SD3, "-------\n");
+			flag[max3(mean_intensities)]++;
+
+			/*if(detection_envoyable){
+				announce_flag();
+				detection_envoyable = (!detection_envoyable);
+			}*/
+			announce_flag_v2();
+			incr_selected_line();
 		}
+		
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
     }
@@ -349,12 +384,13 @@ void select_color_detection(color_detection_t choice_detect_color){
 	detect_color = choice_detect_color;
 }
 
-void incr_selected_line_value(void){
-	if(selected_line_value > 450){
-		selected_line_value = 0;
+void incr_selected_line(void){
+	
+	if( selected_line_value > 360){
+		selected_line_value = 20;
 	}
 	else{
-		selected_line_value += 20;
+		selected_line_value += 10;
 	}
 }
 
@@ -364,13 +400,15 @@ uint16_t get_selected_line_value(void){
 
 void toogle_selected_line(void){
 	if(selected_line == TOP_LINE){
-		selected_line = BOTTOM_LINE;
-		selected_line_value = BOTTOM_LINE_VALUE;
-		chprintf((BaseSequentialStream *) &SD3, "toogled top->bottom \n");
+		selected_line = MID_LINE;
+		selected_line_value = MID_LINE_VALUE;
+		detection_envoyable = FALSE;
+		//chprintf((BaseSequentialStream *) &SD3, "toogled top->bottom \n");
 	}
 	else{
 		selected_line = TOP_LINE;
 		selected_line_value = TOP_LINE_VALUE;
-		chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
+		detection_envoyable = TRUE;
+		//chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
 	}
 }

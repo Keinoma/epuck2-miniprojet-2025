@@ -40,7 +40,6 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
-static uint8_t sert_a_rien;
 
 int main(void)
 {
@@ -55,13 +54,15 @@ int main(void)
     //starts the camera
     dcmi_start();
 	po8030_start();
-	sert_a_rien = po8030_set_awb(0);
-	sert_a_rien = po8030_set_rgb_gain(93, 94, 98);
+	po8030_set_awb(0);
+	po8030_set_rgb_gain(85, 79, 101);
 	//inits the motors
 	motors_init();
 
 	//starts RGB LEDS and User button managment
 	spi_comm_start();
+
+	chprintf((BaseSequentialStream *) &SD3, "\n Dans announce flag, vérifie d'abord si c'est russia, sinon la prend pr IRAN car confond facilement blanc et vert\n");
 
 	//init color detection mode: see process_image.h for values
 	//the color detection can be controled from plotImage Python code
@@ -87,33 +88,7 @@ int main(void)
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			toogle_selected_line();
 			*/
-														/*
-														volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-														switch (ctrl_cmd) {								
 														
-														case 'R':
-														case 'r':
-															select_color_detection(RED_COLOR);
-															break;
-														case 'G':
-														case 'g':
-															select_color_detection(GREEN_COLOR);
-															break;
-														case 'B':
-														case 'b':
-															select_color_detection(BLUE_COLOR);
-															break;							
-														case 'D':
-														case 'd':
-															select_color_detection(DETECT_BIGGEST_INTENSITY);
-															break;
-														
-														case 'M':
-														case 'm':
-															toogle_enabled_motors();
-															break;	
-														}
-														*/
 		
 		
     	//waits 0.2 second
