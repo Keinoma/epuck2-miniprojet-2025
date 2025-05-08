@@ -12,6 +12,7 @@ extern "C" {
 
 //constants for the differents parts of the project   10.0=double=8B ///10.0f=float=4B
 #define IMAGE_BUFFER_SIZE		640
+#define HALF_RIGHT (IMAGE_BUFFER_SIZE/2)
 #define WIDTH_SLOPE				5
 #define MIN_LINE_WIDTH			100
 
