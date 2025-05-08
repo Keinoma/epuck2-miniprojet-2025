@@ -40,7 +40,7 @@ static void serial_start(void)
 	sdStart(&SD3, &ser_cfg); // UART3.
 }
 
-static bool awb_status;
+static uint8_t sert_a_rien;
 
 int main(void)
 {
@@ -55,7 +55,8 @@ int main(void)
     //starts the camera
     dcmi_start();
 	po8030_start();
-	awb_status = po8030_set_awb(1);
+	sert_a_rien = po8030_set_awb(0);
+	sert_a_rien = po8030_set_rgb_gain(93, 94, 96);
 	//inits the motors
 	motors_init();
 
@@ -83,7 +84,6 @@ int main(void)
 			toogle_selected_line();
 
 			case 'r':
-			acr_depuis_main();
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			toogle_selected_line();
 			*/

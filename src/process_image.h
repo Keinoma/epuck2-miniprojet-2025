@@ -8,17 +8,17 @@
 #define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
 #define MEAN_BUFFERS 4			// To detect a colour ->mean over n buffers to avoid errors
 								// ctrl+F in process_image.c "MEAN_BUFFERmax"
-#define CONSISTENT_ENOUGH 8		// Experimentally
-#define THRESHOLD_RED 1		// Experimentally
-#define THRESHOLD_GREEN 1	// Experimentally
-#define THRESHOLD_BLUE 1	// Experimentally
+#define CONSISTENT_ENOUGH 8		// Experimental value
+#define THRESHOLD_RED 1			// Experimental value
+#define THRESHOLD_GREEN 1		// Experimental value
+#define THRESHOLD_BLUE 1		// Experimental value
 #define I_DONT_KNOW 8
 #define TOO_SMALL 7
 #define LINE_IS_RED 3			// car le array sera initialiés à {0, 0, 0}
 #define LINE_IS_GREEN 4
 #define LINE_IS_BLUE 5
-#define TOP_LINE_VALUE 310				
-#define BOTTOM_LINE_VALUE 40
+#define TOP_LINE_VALUE 30				
+#define BOTTOM_LINE_VALUE 400
 
 //List of detection color
 typedef enum {
@@ -41,7 +41,6 @@ void select_color_detection(color_detection_t choice_detect_color);
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
 void announce_consistent_result(uint8_t consistent_result);
-void acr_depuis_main(void);
 void announce_flag(void);
 
 void add_for_average(void);

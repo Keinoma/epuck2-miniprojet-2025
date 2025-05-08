@@ -19,8 +19,7 @@ static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 // But the color can be changed with plotImage Python code
 static color_detection_t detect_color = RED_COLOR;
 static line_selection_t selected_line = TOP_LINE;
-static uint16_t selected_line_value = 0;
-static bool main_acr_ok = FALSE;
+static uint16_t selected_line_value = TOP_LINE_VALUE;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -246,14 +245,16 @@ static THD_FUNCTION(CaptureImage, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-
-	//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
-	po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
-	dcmi_enable_double_buffering();
-	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
-	dcmi_prepare();
+	
 
     while(1){
+
+		//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
+		po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+		dcmi_enable_double_buffering();
+		dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
+		dcmi_prepare();
+
         //starts a capture
 		dcmi_capture_start();
 		//waits for the capture to be done
@@ -322,13 +323,8 @@ static THD_FUNCTION(ProcessImage, arg) {
 		if(verify_consistency()){
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			announce_consistent_result(max3(mean_intensities));
-			if(selected_line_value >= 450){
-				selected_line_value = 0;
-			}
-			else{
-				selected_line_value += 20;
-			}
-			//flag[selected_line] = max3(mean_intensities);
+			flag[selected_line] = max3(mean_intensities);
+			toogle_selected_line();
 		}
 		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
 		chThdSleepMilliseconds(500);
@@ -371,13 +367,11 @@ void toogle_selected_line(void){
 	if(selected_line == TOP_LINE){
 		selected_line = BOTTOM_LINE;
 		selected_line_value = BOTTOM_LINE_VALUE;
+		chprintf((BaseSequentialStream *) &SD3, "toogled top->bottom \n");
 	}
 	else{
 		selected_line = TOP_LINE;
 		selected_line_value = TOP_LINE_VALUE;
+		chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
 	}
-}
-
-void acr_depuis_main(void){
-	main_acr_ok = TRUE;
 }
