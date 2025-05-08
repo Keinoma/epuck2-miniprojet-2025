@@ -13,12 +13,12 @@
 
 static uint8_t current_country = CAT;
 
-uint8_t get_current_animation(void)
+uint8_t get_current_country(void)
 {
     return current_country;
 }
 
-void set_current_animation(uint8_t country)
+void set_current_country(uint8_t country)
 {
     current_country = country;
 }

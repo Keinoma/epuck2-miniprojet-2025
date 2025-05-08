@@ -143,9 +143,6 @@ int main(void)
 			}
 			
 			if (button_is_pressed()) {
-				//set_current_animation(i-1);
-				//set_current_state(ANIMATION);
-				//i++;
 				set_current_state(SEARCH_FLAG);
 			}
 			
