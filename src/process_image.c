@@ -5,12 +5,10 @@
 #include <camera/po8030.h>
 #include <sensors/VL53L0X/VL53L0X.h>
 #include <leds.h>
-
-//RGB LED used for interaction with plotImage Python code
 #include <leds.h>
 
 #include "process_image.h"
-#include "pi_regulator.h"
+#include "movement.h"
 #include "main.h"
 #include "fsm.h"
 
@@ -42,12 +40,12 @@ static uint16_t flag[5] = {0}; //0:red, 1:green, 2:blue, 3:small, 4:idk
 
 
 uint8_t max3(uint32_t* tab){
-	if(tab[0]<THRESHOLD_DIFF && tab[1]<THRESHOLD_DIFF && tab[2]<THRESHOLD_DIFF){
-		return TOO_SMALL;	// intensities too small
-	}
-	else if((tab[0]-THRESHOLD_DIFF)>tab[1] && (tab[0]-THRESHOLD_DIFF)>tab[2])
+	//retourne l'indice d'un array dont la valeur est la plus élevée
+	//si non-applicable, retourne TOO_SMALL ou I_DONT_KNOW
+	
+	if((tab[0]-THRESHOLD_DIFF)>tab[1] && (tab[0]-THRESHOLD_DIFF)>tab[2])
 	{
-		return LINE_IS_RED;	// it's red
+		return LINE_IS_RED;		// it's red
 	}
 	else if ((tab[1]-THRESHOLD_DIFF)>tab[0] && (tab[1]-THRESHOLD_DIFF)>tab[2])
 	{
@@ -56,6 +54,9 @@ uint8_t max3(uint32_t* tab){
 	else if ((tab[2]-THRESHOLD_DIFF)>tab[0] && (tab[2]-THRESHOLD_DIFF)>tab[1]) 
 	{
 		return LINE_IS_BLUE;	// it's blue
+	}
+	else if(tab[0]<THRESHOLD_DIFF && tab[1]<THRESHOLD_DIFF && tab[2]<THRESHOLD_DIFF){
+		return TOO_SMALL;		// intensities too small
 	}
 	else{
 		return I_DONT_KNOW; 	// we have an equality or error
@@ -95,15 +96,15 @@ void announce_consistent_result(uint8_t consistent_result){
 			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----  \n\n");
 			set_rgb_led(LED2, 20, 20, 20);
 			break;
-		case 0:
+		case LINE_IS_RED:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n\n\n");
 			set_rgb_led(LED2, 255, 0, 0);
 			break;
-		case 1:
+		case LINE_IS_GREEN:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc GREEN----- \n\n\n");
 			set_rgb_led(LED2, 0, 255, 0);
 			break;
-		case 2:
+		case LINE_IS_BLUE:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n\n\n");
 			set_rgb_led(LED2, 0, 0, 255);
 			break;
@@ -134,24 +135,6 @@ void announce_flag(void){
 }
 
 void announce_flag_v2(void){
-
-	/*
-	if (flag[0]> ENOUGH_RED)
-	{
-		//set_current_country(0); //china
-		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
-	}
-	
-	if (flag[1]> ENOUGH_GREEN){
-		//set_current_country(1); //IRAN
-		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
-	}
-	
-	if (flag[2]> ENOUGH_BLUE){
-		//set_current_country(2); //RUSSIA
-		chprintf((BaseSequentialStream *) &SD3, "RUSSIA\n");
-	}
-	*/
 
 	for (uint8_t i = 0; i < 3; i++)
 	{
@@ -423,6 +406,10 @@ void toogle_selected_line(void){
 		detection_envoyable = TRUE;
 		//chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
 	}
+}
+
+void reset_line_value(void){
+	selected_line_value = TOP_LINE_VALUE;
 }
 
 void erease_flag(void){

@@ -1,6 +1,7 @@
 #ifndef FSM_H
 #define FSM_H
 
+#define IDLE 0x00                   //0b00000000
 #define SEARCH_FLAG 0x1             //0b00000001
 #define CENTER_FLAG 0x2             //0b00000010
 #define IDENTIFY_FLAG 0x4           //0b00000100
@@ -12,7 +13,6 @@
 
 
 uint8_t get_current_state(void);
-void incr_current_state(void);
 void set_current_state(uint8_t state);
 
 #endif /* FSM_H */

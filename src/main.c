@@ -23,7 +23,7 @@
 #include <spi_comm.h>
 
 #include "main.h"
-#include "pi_regulator.h"
+#include "movement.h"
 #include "process_image.h"
 #include "fsm.h"
 #include "animation.h"
@@ -95,62 +95,18 @@ int main(void)
 	process_image_start();
 	//turnAround_start();
 	animation_start();
-	uint8_t i = 0;
-	set_current_state(READY_FOR_NEW_FLAG);
+	set_current_state(IDLE);
 
 
     /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
-
-		/*
-		volatile uint8_t ctrl_cmd;
-		// read control commands
-		if(!sdGetWouldBlock((BaseSequentialStream *) &SD3)){
-			ctrl_cmd = sdGet((BaseSequentialStream *) &SD3);
-		}
-		*/
-														/*
-														volatile uint8_t ctrl_cmd = chSequentialStreamGet((BaseSequentialStream *) &SD3);
-														switch (ctrl_cmd) {								
-														
-														case 'R':
-														case 'r':
-															select_color_detection(RED_COLOR);
-															break;
-														case 'G':
-														case 'g':
-															select_color_detection(GREEN_COLOR);
-															break;
-														case 'B':
-														case 'b':
-															select_color_detection(BLUE_COLOR);
-															break;							
-														case 'D':
-														case 'd':
-															select_color_detection(DETECT_BIGGEST_INTENSITY);
-															break;
-														
-														case 'M':
-														case 'm':
-															toogle_enabled_motors();
-															break;	
-														}
-														*/
 			
-		if(get_current_state()==READY_FOR_NEW_FLAG){
-			
-
-
-			if (i == 0) {
-				chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
-				i++;
-			}
+		if(get_current_state()==IDLE){
+			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 			
 			if (button_is_pressed()) {
 				set_current_state(SEARCH_FLAG);
 			}
-			
-			
 		}
 		chThdSleepMilliseconds(400); 
     }

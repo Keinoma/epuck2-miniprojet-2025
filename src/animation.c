@@ -6,7 +6,7 @@
 #include <audio/play_sound_file.h>
 
 #include "process_image.h"
-#include "pi_regulator.h"
+#include "movement.h"
 #include "main.h"
 #include "animation.h"
 #include "fsm.h"
@@ -44,73 +44,71 @@ static THD_FUNCTION(Animation, arg)
         while (get_current_state() == ANIMATION)
         {
 
-            switch (current_country)
-            {
-            case CHINA: // CHINA
-                playSoundFile("china.wav", SF_SIMPLE_PLAY);
-                // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
-                set_all_RGB_LED(100, 0, 0);
+            switch (current_country){
+                case CHINA: // CHINA
+                    playSoundFile("china.wav", SF_SIMPLE_PLAY);
+                    // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                    set_all_RGB_LED(100, 0, 0);
 
-                for (uint8_t j = 0; j < 10; j++)
-                {
+                    for (uint8_t j = 0; j < 10; j++)
+                    {
+                        go_forward();
+                        chThdSleepMilliseconds(400);
+                        go_backward();
+                        chThdSleepMilliseconds(400);
+                    }
+                    break;
+
+                case IRAN: // IRAN
+                    playSoundFile("iran.wav", SF_SIMPLE_PLAY);
+
+                    for (uint8_t j = 0; j < 11; j++)
+                    {
+                        set_all_RGB_LED(100, 100, 0);
+                        chThdSleepMilliseconds(200);
+                        set_all_RGB_LED(0, 0, 0);
+                        chThdSleepMilliseconds(200);
+                    }
+                    break;
+
+                case LOVERUSSIA: // LOVERUSSIA
+                    playSoundFile("russia.wav", SF_SIMPLE_PLAY);
+
+                    set_rgb_led(LED2, 100, 0, 0);
+                    set_rgb_led(LED4, 0, 0, 100);
+                    set_rgb_led(LED6, 100, 100, 100);
+                    chThdSleepMilliseconds(4000);
+                    stopCurrentSoundFile();
+                    waitSoundFileHasFinished();
+                    halt_motors();
+                    clear_leds();
+                    break;
+                /*
+                case GREENLAND: // GREENLAND
+                    playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
+
                     go_forward();
-                    chThdSleepMilliseconds(400);
-                    go_backward();
-                    chThdSleepMilliseconds(400);
-                }
-                break;
 
-            case IRAN: // IRAN
-                playSoundFile("iran.wav", SF_SIMPLE_PLAY);
+                    chThdSleepMilliseconds(800);
 
-                for (uint8_t j = 0; j < 11; j++)
-                {
-                    set_all_RGB_LED(100, 100, 0);
-                    chThdSleepMilliseconds(200);
-                    set_all_RGB_LED(0, 0, 0);
-                    chThdSleepMilliseconds(200);
-                }
-                break;
+                    halt_motors();
 
-            case LOVERUSSIA: // LOVERUSSIA
-                playSoundFile("russia.wav", SF_SIMPLE_PLAY);
+                    for (uint8_t j = 0; j < 75; j++)
+                    {
+                        set_all_RGB_LED(0, 100, 0);
+                        chThdSleepMilliseconds(200);
+                        set_all_RGB_LED(0, 0, 0);
+                        chThdSleepMilliseconds(200);
+                    }
+                    break;
+                */
 
-                set_rgb_led(LED2, 100, 0, 0);
-                set_rgb_led(LED4, 0, 0, 100);
-                set_rgb_led(LED6, 100, 100, 100);
-                chThdSleepMilliseconds(4000);
-                stopCurrentSoundFile();
-                waitSoundFileHasFinished();
-                halt_motors();
-                clear_leds();
-                set_current_state(READY_FOR_NEW_FLAG);
-                break;
-
-            case GREENLAND: // GREENLAND
-                playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
-
-                go_forward();
-
-                chThdSleepMilliseconds(800);
-
-                halt_motors();
-
-                for (uint8_t j = 0; j < 75; j++)
-                {
-                    set_all_RGB_LED(0, 100, 0);
-                    chThdSleepMilliseconds(200);
-                    set_all_RGB_LED(0, 0, 0);
-                    chThdSleepMilliseconds(200);
-                }
-                break;
-            
-            case CAT:                                              // CAT
-                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
-                waitSoundFileHasFinished();
-                set_current_state(READY_FOR_NEW_FLAG);
-                break;
+                default:                                              // CAT
+                    playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                    waitSoundFileHasFinished();
+                    set_current_state(READY_FOR_NEW_FLAG);
+                    break;
             }
-
             stopCurrentSoundFile();
             waitSoundFileHasFinished();
             halt_motors();

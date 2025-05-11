@@ -9,20 +9,30 @@
 #define MID_LINE_VALUE 260			
 #define BOTTOM_LINE_VALUE 420
 
-#define NB_COLOURS_DETECTABLE 3	// 1:RED 2:GREEN 3:BLUE
-#define MEAN_BUFFERS 2			// To detect a colour ->mean over n buffers to avoid errors
-								// ctrl+F in process_image.c "MEAN_BUFFERmax"
-#define CONSISTENT_ENOUGH 5		// Experimental value
-#define THRESHOLD_DIFF 15000	// Experimental value
-#define I_DONT_KNOW 8
-#define TOO_SMALL 7
+#define NB_COLOURS_DETECTABLE 3		// 1:RED 2:GREEN 3:BLUE
+#define CONSISTENT_ENOUGH 5			// Experimental value
+#define THRESHOLD_DIFF 15000		// Experimental value
+#define ENOUGH_COLOR_REPETITION 3	// Experimental value
+#define MEAN_BUFFERS 2				// To detect a colour ->mean over n buffers to avoid errors								
+									// ctrl+F in process_image.c "MEAN_BUFFERmax"
+
+/*
 #define LINE_IS_RED 0
 #define LINE_IS_GREEN 1
 #define LINE_IS_BLUE 2
-#define ENOUGH_COLOR_REPETITION 3
+#define I_DONT_KNOW 8
+#define TOO_SMALL 7
+*/
 
 
-//List of detection color
+enum{
+	LINE_IS_RED,
+	LINE_IS_GREEN,
+	LINE_IS_BLUE, 
+	TOO_SMALL,
+	I_DONT_KNOW,
+};
+
 typedef enum {
 	RED_COLOR,
 	GREEN_COLOR,
@@ -57,5 +67,6 @@ bool verify_consistency(void);
 void incr_selected_line(void);
 uint16_t get_selected_line_value(void);
 void toogle_selected_line(void);
+void reset_line_value(void);
 
 #endif /* PROCESS_IMAGE_H */

@@ -10,6 +10,7 @@
     "files.associations": {
         "vl53l0x.h": "c",
         "chprintf.h": "c",
-        "motors.h": "c"
+        "motors.h": "c",
+        "movement.h": "c"
     },
 }

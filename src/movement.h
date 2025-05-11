@@ -1,5 +1,5 @@
-#ifndef PI_REGULATOR_H
-#define PI_REGULATOR_H
+#ifndef MOVEMENT_H
+#define MOVEMENT_H
 
 //start the PI regulator thread
 void pi_regulator_start(void);
@@ -17,4 +17,4 @@ void begin_time_measure(void);
 //void set_still_searching_line(bool set);
 //void turnAround_start(void);
 
-#endif /* PI_REGULATOR_H */
+#endif /* MOVEMENT_H */

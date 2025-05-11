@@ -1,11 +1,13 @@
 #ifndef ANIMATION_H
 #define ANIMATION_H
 
-#define CHINA       0
-#define LOVERUSSIA  1
-#define IRAN        2
-#define GREENLAND   3
-#define CAT         4
+enum{
+    CHINA,
+    IRAN,
+    LOVERUSSIA,
+    GREENLAND,
+    CAT,
+};
 
 void animation_start(void);
 uint8_t get_current_country(void);
