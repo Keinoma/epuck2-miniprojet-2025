@@ -90,6 +90,7 @@ static THD_FUNCTION(Movement, arg) {
     //int16_t speed = 0;
     int16_t speed_correction = 0;
     systime_t time = chVTGetSystemTime();
+	uint8_t distance = 0;
 
     while(1){
 
@@ -97,8 +98,9 @@ static THD_FUNCTION(Movement, arg) {
 			
 			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
 			rotate_ccw();
-			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", VL53L0X_get_dist_mm());
-			if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN)
+			distance = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance);
+			if((distance < SEARCH_DIST_MIN) &&(distance > 0))
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
 				set_current_state(FINNISH_ROTATION);
