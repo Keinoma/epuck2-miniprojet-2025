@@ -11,6 +11,15 @@
         "vl53l0x.h": "c",
         "chprintf.h": "c",
         "motors.h": "c",
-        "movement.h": "c"
+        "movement.h": "c",
+        "array": "c",
+        "deque": "c",
+        "list": "c",
+        "string": "c",
+        "vector": "c",
+        "iterator": "c",
+        "string_view": "c",
+        "initializer_list": "c",
+        "unordered_map": "c"
     },
 }

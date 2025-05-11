@@ -114,6 +114,10 @@ static THD_FUNCTION(Movement, arg) {
 				halt_motors();
 				//set_current_country(CAT);
 				set_current_state(IDENTIFY_FLAG); 
+				if(CameraIsSuspended()){
+					toogle_CamSusp();
+					chThdResumeI(&refCamera, MSG_OK);
+				}
 			}
 		}
 

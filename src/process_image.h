@@ -46,10 +46,14 @@ typedef enum{
 	BOTTOM_LINE,
 } line_selection_t;
 
+
+extern thread_reference_t refCamera;
+
 float get_distance_cm(void);
 uint16_t get_line_position(void);
 void process_image_start(void);
-//void select_color_detection(color_detection_t choice_detect_color);
+bool CameraIsSuspended(void);
+void toogle_CamSusp(void);
 
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);

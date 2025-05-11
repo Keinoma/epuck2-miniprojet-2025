@@ -23,6 +23,8 @@ static color_detection_t detect_color = RED_COLOR;
 static line_selection_t selected_line = TOP_LINE;
 static uint16_t selected_line_value = TOP_LINE_VALUE;
 static bool detection_envoyable = FALSE;
+thread_reference_t refCamera;
+static bool CameraSuspended = FALSE;
 
 //semaphore
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
@@ -141,20 +143,23 @@ void announce_flag_v2(void){
 		if(flag[i]> ENOUGH_COLOR_REPETITION){
 			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
 			set_current_country(i);
-			set_current_state(ANIMATION);
 			erease_flag();
+			set_current_state(ANIMATION);
+			CameraSuspended = TRUE;
+			chThdSuspendS(&refCamera);	//suspend only if a country is detected
 		}
 	}
-	
 }
 
 void init_consistency(void){
 	for(uint8_t i=0 ; i<CONSISTENT_ENOUGH ; i++){
-		consistency[i] = I_DONT_KNOW; // defined as 8, which corresponds to an uncertainty 
+		consistency[i] = I_DONT_KNOW; 	
 	}
 }
 
-void actualise_consistency(uint8_t result){ //result = [0,1,2,7,8]
+void actualise_consistency(uint8_t result){ 
+//result = [LINE_IS_RED, TOO_SMALL etc...]
+
 	consistency[index_consistency] = result;
 	index_consistency++;
 	if(index_consistency>=(CONSISTENT_ENOUGH)){
@@ -288,11 +293,13 @@ static THD_FUNCTION(ProcessImage, arg) {
     (void)arg;
 
 	uint8_t *img_buff_ptr;
+	/*
 	uint8_t imageR[IMAGE_BUFFER_SIZE] = {0};
 	uint8_t imageG[IMAGE_BUFFER_SIZE] = {0};
 	uint8_t imageB[IMAGE_BUFFER_SIZE] = {0};
+	*/
 	uint16_t lineWidth = 0;
-	//bool send_to_computer = true;
+	//thread_reference_t refCamera;
 
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
@@ -304,13 +311,14 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 			for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
 				// RED: [RRRRR000]
-				intensities[0]= imageR[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
+				intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
+				//imageR[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
 				
 				// GREEN: [GGGGGG00]
-				intensities[1] = imageG[i/2] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
+				intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
 				
 				// BLUE: [BBBBB00]
-				intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
+				intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
 				add_for_average();
 				// Worst case for mean_intensities[green]:
@@ -318,35 +326,21 @@ static THD_FUNCTION(ProcessImage, arg) {
 				// > 80'000*MEAN_BUFFER <=> mean_intensities contains uint32_t										  
 
 			}
-			
-			lineWidth = extract_line_width(imageR);
-
+			/*
+			lineWidth = extract_line_width(intensities[max3(intensities)]);
 			//converts the width into a distance between the robot and the camera
 			if(lineWidth){
 				distance_cm = PXTOCM/lineWidth;
 			}
-		
-			/*
-			if(send_to_computer){
-				//sends to the computer the image
-				//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
-			}
-			//invert the boo
-			send_to_computer = !send_to_computer;
 			*/
 		}
-		//divise_pour_moyenner();
 		actualise_consistency(max3(mean_intensities));
 
 		if(verify_consistency()){
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
+
 			announce_consistent_result(max3(mean_intensities));
 			flag[max3(mean_intensities)]++;
-
-			/*if(detection_envoyable){
-				announce_flag();
-				detection_envoyable = (!detection_envoyable);
-			}*/
 			announce_flag_v2();
 			incr_selected_line();
 		}
@@ -370,14 +364,6 @@ void process_image_start(void){
 	chThdCreateStatic(waProcessImage, sizeof(waProcessImage), NORMALPRIO, ProcessImage, NULL);
 	chThdCreateStatic(waCaptureImage, sizeof(waCaptureImage), NORMALPRIO, CaptureImage, NULL);
 }
-
-/*
-void select_color_detection(color_detection_t choice_detect_color){
-	// Set off the RGB LED
-	set_rgb_led(USED_RGB_LED, 0, 0, 0);
-	detect_color = choice_detect_color;
-}
-*/
 
 void incr_selected_line(void){
 	
@@ -417,4 +403,12 @@ void erease_flag(void){
 	{
 		flag[i]=0;
 	}
+}
+
+bool CameraIsSuspended(void){
+	return CameraSuspended;
+}
+ 
+void toogle_CamSusp(void){
+	CameraSuspended = !(CameraSuspended);
 }
