@@ -80,7 +80,7 @@ int16_t pi_regulator(float distance, float goal){
     return (int16_t)speed;
 }
 
-static THD_WORKING_AREA(waMovement, 256);
+static THD_WORKING_AREA(waMovement, 1024);
 static THD_FUNCTION(Movement, arg) {
 
     chRegSetThreadName(__FUNCTION__);
@@ -116,10 +116,12 @@ static THD_FUNCTION(Movement, arg) {
 				halt_motors();
 				//set_current_country(CAT);
 				set_current_state(IDENTIFY_FLAG); 
+				/*
 				if(CameraIsSuspended()){
 					toogle_CamSusp();
 					chThdResumeI(&refCamera, MSG_OK);
 				}
+				*/
 			}
 		}
 

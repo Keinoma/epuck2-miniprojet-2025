@@ -31,7 +31,7 @@ void set_all_RGB_LED(uint8_t RED, uint8_t GREEN, uint8_t BLUE)
     set_rgb_led(LED8, RED, GREEN, BLUE);
 }
 
-static THD_WORKING_AREA(waAnimation, 256);
+static THD_WORKING_AREA(waAnimation, 1024);
 static THD_FUNCTION(Animation, arg)
 {
 

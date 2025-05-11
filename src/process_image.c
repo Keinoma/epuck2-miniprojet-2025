@@ -23,7 +23,7 @@ static color_detection_t detect_color = RED_COLOR;
 static line_selection_t selected_line = TOP_LINE;
 static uint16_t selected_line_value = TOP_LINE_VALUE;
 static bool detection_envoyable = FALSE;
-thread_reference_t refCamera;
+//thread_reference_t refCamera;
 static bool CameraSuspended = FALSE;
 
 //semaphore
@@ -145,8 +145,10 @@ void announce_flag_v2(void){
 			set_current_country(i);
 			erease_flag();
 			set_current_state(ANIMATION);
+			/*
 			CameraSuspended = TRUE;
 			chThdSuspendS(&refCamera);	//suspend only if a country is detected
+			*/
 		}
 	}
 }

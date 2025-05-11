@@ -47,7 +47,7 @@ typedef enum{
 } line_selection_t;
 
 
-extern thread_reference_t refCamera;
+//extern thread_reference_t refCamera;
 
 float get_distance_cm(void);
 uint16_t get_line_position(void);
