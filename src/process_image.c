@@ -16,8 +16,6 @@
 
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
 
-static float distance_cm = 0;
-static uint16_t line_position = IMAGE_BUFFER_SIZE/2;	//middle
 static line_selection_t selected_line = TOP_LINE;
 static uint16_t selected_line_value = TOP_LINE_VALUE;
 static bool detection_envoyable = FALSE;
@@ -124,19 +122,23 @@ void announce_flag(void){
 	bool is_valid = FALSE;
 	for (uint8_t i = 0; i < NB_COLOURS_DETECTABLE; i++)
 	{
-		is_valid = (((i<TOO_SMALL) && (flag[i] >= ENOUGH_COLOR_REPETITION)) 
-				|| ((i>LINE_IS_BLUE) && (flag[i] >= TOO_MANY_ATTEMPTS))); 
-				
+		is_valid = (((i<TOO_SMALL) && (flag[i] >= ENOUGH_COLOR_REPETITION)) || ((i>LINE_IS_BLUE) && (flag[i] >= TOO_MANY_ATTEMPTS))); 
+
 		if(is_valid){
 			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
 
 			set_current_country(i);
-			erease_flag();
+			empty_flag();
 			set_current_state(ANIMATION);
 		}
 	}
 }
 
+void empty_flag(void){
+	for(uint8_t i=0 ; i<NB_COLOURS_DETECTABLE ; i++){
+		flag[i] = 0;
+	}
+}
 
 void init_consistency(void){
 
@@ -167,91 +169,6 @@ bool verify_consistency(void){
 		}
 	}
 	return TRUE;
-}
-
-uint16_t extract_line_width(uint8_t *buffer){ 	// "buffer" = once the intensities have been sorted out 
-												// = "image"  ≠ buffer coming directly from camera
-	uint16_t i = 0, begin = 0, end = 0, width = 0;
-	uint8_t stop = 0, wrong_line = 0, line_not_found = 0;
-	uint32_t mean = 0;
-
-	static uint16_t last_width = PXTOCM/GOAL_DISTANCE;
-
-	//performs an average
-	for(uint16_t i = 0 ; i < IMAGE_BUFFER_SIZE ; i++){
-		mean += buffer[i];
-	}
-	mean /= IMAGE_BUFFER_SIZE;
-
-	do{
-		wrong_line = 0;
-		//set_still_searching_line(true);
-		//search for a begin
-		while(stop == 0 && i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE))
-		{ 
-			//the slope must at least be WIDTH_SLOPE wide and is compared
-		    //to the mean of the image
-		    if(buffer[i] > mean && buffer[i+WIDTH_SLOPE] < mean)
-		    {
-		        begin = i;
-		        stop = 1;
-		    }
-		    i++;
-		}
-		//if a begin was found, search for an end
-		if (i < (IMAGE_BUFFER_SIZE - WIDTH_SLOPE) && begin)
-		{
-		    stop = 0;
-		    
-		    while(stop == 0 && i < IMAGE_BUFFER_SIZE)
-		    {
-		        if(buffer[i] > mean && buffer[i-WIDTH_SLOPE] < mean)
-		        {
-		            end = i;
-		            stop = 1;
-		        }
-		        i++;
-		    }
-		    //if an end was not found
-		    if (i > IMAGE_BUFFER_SIZE || !end)
-		    {
-		        line_not_found = 1;
-		    }
-		}
-		else//if no begin was found
-		{
-		    line_not_found = 1;
-		}
-
-		//if a line too small has been detected, continues the search
-		if(!line_not_found && (end-begin) < MIN_LINE_WIDTH){
-			i = end;
-			begin = 0;
-			end = 0;
-			stop = 0;
-			wrong_line = 1;
-		}
-	}while(wrong_line);
-
-	if(line_not_found){
-		begin = 0;
-		end = 0;
-		width = last_width;
-	}else{
-		last_width = width = (end - begin);
-		line_position = (begin + end)/2; //gives the line position.
-
-		if((10*VL53L0X_get_dist_mm()) < GOAL_DISTANCE){
-			//set_still_searching_line(false);
-		}
-	}
-
-	//sets a maximum width or returns the measured width
-	if((PXTOCM/width) > MAX_DISTANCE){
-		return PXTOCM/MAX_DISTANCE;
-	}else{
-		return width;
-	}
 }
 
 static THD_WORKING_AREA(waCaptureImage, 256);
@@ -326,31 +243,21 @@ static THD_FUNCTION(ProcessImage, arg) {
 		actualise_consistency(intermediate_result);
 
 		if(verify_consistency()){ 
-		//the intermediate_result is detetcted enough times consecutively to be considered consistent
+		//the intermediate_result is detetcted enough times consecutively to be considered as consistent
 
 			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
 			announce_consistent_result(intermediate_result);
 			flag[intermediate_result]++;
 
 			announce_flag();
-			
 			incr_selected_line();
 
 		}
 		nettoyage_de_printemps();
-		intermediate_result = 0;
 
 		chBSemSignal(&verifystate);
 		chThdYield(); 
     }
-}
-
-float get_distance_cm(void){
-	return distance_cm;
-}
-
-uint16_t get_line_position(void){
-	return line_position;
 }
 
 void process_image_start(void){
@@ -359,12 +266,19 @@ void process_image_start(void){
 }
 
 void incr_selected_line(void){
+// To avoid iterating through the whole flag
+// We select lines around the three main lines of each known flag
 	
-	if( selected_line_value > 360){
-		selected_line_value = 20;
+	if( selected_line_value >= BOTTOM_LINE_VALUE){
+		selected_line_value = TOP_LINE_VALUE;
+		empty_flag();
+	}
+	else if(selected_line_value == (TOP_LINE_VALUE + ENOUGH_TOP_LINES)){
+		selected_line_value = MID_LINE_VALUE;
+		empty_flag();
 	}
 	else{
-		selected_line_value += 10;
+		selected_line_value += INCREMENT_LINE;
 	}
 }
 
@@ -389,11 +303,4 @@ void toogle_selected_line(void){
 
 void reset_line_value(void){
 	selected_line_value = TOP_LINE_VALUE;
-}
-
-void erease_flag(void){
-	for (size_t i = 0; i < NB_COLOURS_DETECTABLE; i++)
-	{
-		flag[i]=0;
-	}
 }

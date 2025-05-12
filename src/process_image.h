@@ -8,6 +8,8 @@
 #define TOP_LINE_VALUE 150	
 #define MID_LINE_VALUE 260			
 #define BOTTOM_LINE_VALUE 420
+#define INCREMENT_LINE 10
+#define ENOUGH_TOP_LINES (2*INCREMENT_LINE*ENOUGH_COLOR_REPETITION)
 
 #define NB_COLOURS_DETECTABLE 5		// RED , GREEN, BLUE, TOO_SMALL , I_DONT_KNOW
 #define CONSISTENT_ENOUGH 5			// Experimental value
@@ -59,7 +61,7 @@ void nettoyage_de_printemps(void);
 void announce_consistent_result(uint8_t consistent_result);
 void announce_flag_v1(void);
 void announce_flag(void);
-void erease_flag(void);
+void empty_flag(void);
 
 void add_for_average(void);
 void init_consistency(void);

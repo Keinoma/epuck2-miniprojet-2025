@@ -7,6 +7,7 @@ enum{
     LOVERUSSIA,
     GREENLAND,
     CAT,
+    NO_COUNTRY,
 };
 
 void animation_start(void);

@@ -144,17 +144,22 @@ static THD_FUNCTION(PrepareNext, arg) {
 		chBSemWait(&preparenext);
 
 			rotate_ccw();
+			init_consistency();
+			empty_flag();
+			reset_line_value();
+        	// So the last consistent decision won't impact the first intermediate_result for the next detection
+			
 			time_b = chVTGetSystemTime();
 
 			if(time_b > (time_a + MS2ST(TIME_PREPARE_NEW))){
 
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				reset_line_value();
 				
 				chSysLock();
 				set_current_state(SEARCH_FLAG);
 				chSysUnlock(); 
+				
 
 				chBSemSignal(&verifystate);
 				chThdSleepMilliseconds(200);

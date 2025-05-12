@@ -41,87 +41,104 @@ static THD_FUNCTION(Animation, arg)
     while (1)
     {
         chBSemWait(&animation);
-        
-        init_consistency();
-        // So the last consistent decision won't impact the first intermediate_result for the next detection
 
-            switch (current_country){
-                case CHINA: // CHINA
-                    playSoundFile("china.wav", SF_SIMPLE_PLAY);
-                    // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
-                    set_all_RGB_LED(100, 0, 0);
+        switch (current_country){
+            case CHINA: // CHINA
+                waitSoundFileHasFinished();
+                playSoundFile("china.wav", SF_SIMPLE_PLAY);
+                // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                set_all_RGB_LED(100, 0, 0);
 
-                    for (uint8_t j = 0; j < 10; j++)
-                    {
-                        go_forward();
-                        chThdSleepMilliseconds(400);
-                        go_backward();
-                        chThdSleepMilliseconds(400);
-                    }
-                    break;
-
-                case IRAN: // IRAN
-                    playSoundFile("iran.wav", SF_SIMPLE_PLAY);
-
-                    for (uint8_t j = 0; j < 11; j++)
-                    {
-                        set_all_RGB_LED(100, 100, 0);
-                        chThdSleepMilliseconds(200);
-                        set_all_RGB_LED(0, 0, 0);
-                        chThdSleepMilliseconds(200);
-                    }
-                    break;
-
-                case LOVERUSSIA: // LOVERUSSIA
-                    playSoundFile("russia.wav", SF_SIMPLE_PLAY);
-
-                    set_rgb_led(LED2, 100, 0, 0);
-                    set_rgb_led(LED4, 0, 0, 100);
-                    set_rgb_led(LED6, 100, 100, 100);
-                    chThdSleepMilliseconds(4000);
-                    stopCurrentSoundFile();
-                    waitSoundFileHasFinished();
-                    halt_motors();
-                    clear_leds();
-                    break;
-                /*
-                case GREENLAND: // GREENLAND
-                    playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
-
+                for (uint8_t j = 0; j < 10; j++)
+                {
                     go_forward();
+                    chThdSleepMilliseconds(400);
+                    go_backward();
+                    chThdSleepMilliseconds(400);
+                }
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                clear_leds();
+                current_country = NO_COUNTRY;
+                set_current_state(PREPARE_NEXT_DETECTION);
+                begin_time_measure();
+                break;
 
-                    chThdSleepMilliseconds(800);
+            case IRAN: // IRAN
+                waitSoundFileHasFinished();
+                playSoundFile("iran.wav", SF_SIMPLE_PLAY);
 
-                    halt_motors();
+                for (uint8_t j = 0; j < 11; j++)
+                {
+                    set_all_RGB_LED(100, 100, 0);
+                    chThdSleepMilliseconds(200);
+                    set_all_RGB_LED(0, 0, 0);
+                    chThdSleepMilliseconds(200);
+                }
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                clear_leds();
+                current_country = NO_COUNTRY;
+                set_current_state(PREPARE_NEXT_DETECTION);
+                begin_time_measure();
+                break;
 
-                    for (uint8_t j = 0; j < 75; j++)
-                    {
-                        set_all_RGB_LED(0, 100, 0);
-                        chThdSleepMilliseconds(200);
-                        set_all_RGB_LED(0, 0, 0);
-                        chThdSleepMilliseconds(200);
-                    }
-                    break;
-                */
+            case LOVERUSSIA: // LOVERUSSIA
+                waitSoundFileHasFinished();
+                playSoundFile("russia.wav", SF_SIMPLE_PLAY);
 
-                default:                                              // CAT
-                    playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
-                    waitSoundFileHasFinished();
-                    set_current_state(READY_FOR_NEW_FLAG);
-                    break;
-            }
+                set_rgb_led(LED2, 100, 0, 0);
+                set_rgb_led(LED4, 0, 0, 100);
+                set_rgb_led(LED6, 100, 100, 100);
+                chThdSleepMilliseconds(4000);
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                clear_leds();
+                current_country = NO_COUNTRY;
+                set_current_state(PREPARE_NEXT_DETECTION);
+                begin_time_measure();
+                break;
+            /*
+            case GREENLAND: // GREENLAND
+                playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
 
-            stopCurrentSoundFile();
-            waitSoundFileHasFinished();
-            halt_motors();
-            clear_leds();
-            set_current_state(PREPARE_NEXT_DETECTION);
-            begin_time_measure();
+                go_forward();
+
+                chThdSleepMilliseconds(800);
+
+                halt_motors();
+
+                for (uint8_t j = 0; j < 75; j++)
+                {
+                    set_all_RGB_LED(0, 100, 0);
+                    chThdSleepMilliseconds(200);
+                    set_all_RGB_LED(0, 0, 0);
+                    chThdSleepMilliseconds(200);
+                }
+                break;
+            */
+
+            case CAT:           
+                waitSoundFileHasFinished();                                   // CAT
+                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                clear_leds();
+                current_country = NO_COUNTRY;
+                set_current_state(PREPARE_NEXT_DETECTION);
+                begin_time_measure();
+                break;
             
+        }
+
+        /*
+        stopCurrentSoundFile();
+        waitSoundFileHasFinished();
+        clear_leds();
+        */
             
         chBSemSignal(&verifystate);
-        chThdYield();
-        
+        chThdYield(); 
     }
 }
 
