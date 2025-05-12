@@ -32,8 +32,7 @@ void imu_compute_units(void){
 	for(uint8_t i = 0 ; i < NB_AXIS ; i++){
 		imu_values.acceleration[i] = ( (imu_values.acc_raw[i] - imu_values.acc_offset[i]) 
 							         * STANDARD_GRAVITY * ACC_RAW2G);
-		imu_values.gyro_rate[i] = ( (imu_values.gyro_raw[i] - imu_values.gyro_offset[i]) 
-								  * DEG2RAD(GYRO_RAW2DPS) );
+		imu_values.gyro_rate[i] = ( (imu_values.gyro_raw[i] - imu_values.gyro_offset[i]) * DEG2RAD(GYRO_RAW2DPS) );
 	}
 }
 
