@@ -89,13 +89,50 @@ static THD_FUNCTION(PrepNextDetect, arg) {
     (void)arg;
 
 	
+    //int16_t speed = 0;
+    int16_t speed_correction = 0;
+	uint16_t distance_flag = 0;
+    systime_t time = chVTGetSystemTime();
 
     while(1){
+
+		if(get_current_state()==SEARCH_FLAG){
+			
+			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
+			rotate_ccw();
+
+			distance_flag = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance_flag);
+
+			if(distance_flag < SEARCH_DIST_MIN)
+			{
+				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
+				set_current_state(FINNISH_ROTATION);
+				begin_time_measure();
+			}		
+		} 
+
+		if(get_current_state()==FINNISH_ROTATION){
+
+			rotate_ccw();
+			time_b = chVTGetSystemTime();
+
+			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
+
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				//set_current_country(CAT);
+				set_current_state(IDENTIFY_FLAG); 
+				chThdSleepMilliseconds(1000);
+			}
+		}
 
 		if(get_current_state()==PREPARE_NEXT_DETECTION){
 			rotate_ccw();
 			time_b = chVTGetSystemTime();
+
 			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA*4))){
+
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
 				//set_current_country(CAT);
@@ -103,8 +140,25 @@ static THD_FUNCTION(PrepNextDetect, arg) {
 				set_current_state(SEARCH_FLAG); 
 			}	
 		}
-		/*
-		while(get_current_state()==APPROACH_FLAG){ // forward
+
+		if(get_current_state()==CENTER_FLAG){ // no forward or backward
+			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
+			time = chVTGetSystemTime();
+			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
+			
+			if(abs(speed_correction) < ROTATION_THRESHOLD){
+				speed_correction = 0;
+				set_current_state(IDENTIFY_FLAG);
+			}
+			if (enabled_motors){
+				right_motor_set_speed(ROTATION_COEFF * speed_correction);
+				left_motor_set_speed(ROTATION_COEFF * speed_correction);
+			}
+			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
+			// [ms]->[system ticks]
+		}
+
+		if(get_current_state()==APPROACH_FLAG){ // forward
 			go_forward();
 			if(VL53L0X_get_dist_mm()<APPROACH_DIST)
 				{
@@ -113,8 +167,7 @@ static THD_FUNCTION(PrepNextDetect, arg) {
 					set_current_state(ANIMATION); 
 				}
 		}
-		*/
-		chThdSleepMilliseconds(200);
+		chThdYield();
     }
 }
 

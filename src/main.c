@@ -48,7 +48,7 @@ static void serial_start(void)
 }
 
 int main(void)
-{
+ {
     halInit();
     chSysInit();
     mpu_init();
@@ -112,7 +112,7 @@ int main(void)
 				set_current_state(SEARCH_FLAG);
 			}
 		}
-		chThdSleepMilliseconds(200);
+		chThdYield(); 
     }
 }
 
