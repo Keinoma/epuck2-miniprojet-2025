@@ -40,11 +40,10 @@ static THD_FUNCTION(Animation, arg)
 
     while (1)
     {
-
-        while (get_current_state() == ANIMATION)
-        {
-            init_consistency();
-            // So the last consistent decision won't impact the first intermediate_result for the next detection
+        chBSemWait(&animation);
+        
+        init_consistency();
+        // So the last consistent decision won't impact the first intermediate_result for the next detection
 
             switch (current_country){
                 case CHINA: // CHINA
@@ -120,7 +119,7 @@ static THD_FUNCTION(Animation, arg)
             begin_time_measure();
             
             chThdSleepMilliseconds(1000);
-        }
+        
     }
 }
 

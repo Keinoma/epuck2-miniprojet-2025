@@ -103,8 +103,8 @@ static THD_FUNCTION(Movement, arg) {
 			if(distance_flag < SEARCH_DIST_MIN)
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
-				set_current_state(FINNISH_ROTATION);
 				begin_time_measure();
+				set_current_state(FINNISH_ROTATION);
 			}		
 		} 
 
@@ -117,9 +117,8 @@ static THD_FUNCTION(Movement, arg) {
 
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				//set_current_country(CAT);
 				set_current_state(IDENTIFY_FLAG); 
-				chThdSleepMilliseconds(1000);
+				//chThdSleepMilliseconds(1000);
 			}
 		}
 
@@ -131,7 +130,6 @@ static THD_FUNCTION(Movement, arg) {
 
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
-				//set_current_country(CAT);
 				reset_line_value();
 				set_current_state(SEARCH_FLAG); 
 			}	

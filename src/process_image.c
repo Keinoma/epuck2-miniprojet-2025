@@ -130,10 +130,6 @@ void announce_flag(void){
 			set_current_country(i);
 			erease_flag();
 			set_current_state(ANIMATION);
-			/*
-			CameraSuspended = TRUE;
-			chThdSuspendS(&refCamera);	//suspend only if a country is detected
-			*/
 		}
 	}
 }
@@ -143,8 +139,8 @@ void init_consistency(void){
 
 	for(uint8_t i = 0 ; i<CONSISTENT_ENOUGH ; i++){
 		consistency[i] = NB_COLOURS_DETECTABLE;
-		// Here is the only place where consistency can have a result of 5
-		// So the last consistent decision won't impact the first intermediate_result for the next detection
+		// Here is the only place where consistency can containing results = 5
+		// So the last consistent result won't impact the first intermediate_result of the next detection
 	}
 }
 

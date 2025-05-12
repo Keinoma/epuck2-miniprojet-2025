@@ -61,7 +61,7 @@ int main(void)
     dcmi_start();
 	po8030_start();
 	po8030_set_awb(0);
-	po8030_set_rgb_gain(77, 79, 101);
+	po8030_set_rgb_gain(77, 80, 101);
 	//inits the motors
 	motors_init();
 
@@ -91,6 +91,7 @@ int main(void)
 
 	//stars the threads for the pi regulator and the processing of the image
 	VL53L0X_start();
+	ManagerFSM_start();
 	Movement_start();
 	process_image_start();
 	//turnAround_start();
