@@ -2,7 +2,7 @@
 #include <hal.h>
 #include <math.h>
 #include <messagebus.h>
-#include "imu.h"
+#include "imuTP.h"
 
 #define STANDARD_GRAVITY    9.80665f
 #define DEG2RAD(deg) (deg / 180 * M_PI)

@@ -4,7 +4,7 @@
 #include <chprintf.h>
 #include <messagebus.h>
 #include "i2c_bus.h"
-#include "imu.h"
+#include "imuTP.h"
 
 #define NB_SAMPLES_OFFSET     200
 

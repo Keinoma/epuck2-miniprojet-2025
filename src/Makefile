@@ -121,9 +121,9 @@ CSRC = $(STARTUPSRC) \
        $(CHIBIOS)/../src/msgbus/messagebus.c \
        $(CHIBIOS)/../src/msgbus/examples/chibios/port.c \
        ./i2c_bus.c \
-       ./main.c \
+       ./mainTP.c \
        ./mpu9250.c \
-       ./imu.c
+       ./imuTP.c
 
 # C++ sources that can be compiled in ARM or THUMB mode depending on the global
 # setting.
