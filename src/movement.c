@@ -89,16 +89,20 @@ static THD_FUNCTION(Movement, arg) {
 	
     //int16_t speed = 0;
     int16_t speed_correction = 0;
+	uint16_t distance_flag = 0;
     systime_t time = chVTGetSystemTime();
 
     while(1){
 
-		while(get_current_state()==SEARCH_FLAG){
+		if(get_current_state()==SEARCH_FLAG){
 			
 			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
 			rotate_ccw();
-			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", VL53L0X_get_dist_mm());
-			if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN)
+
+			distance_flag = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance_flag);
+
+			if(distance_flag < SEARCH_DIST_MIN)
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
 				set_current_state(FINNISH_ROTATION);
@@ -106,21 +110,27 @@ static THD_FUNCTION(Movement, arg) {
 			}		
 		} 
 
-		while(get_current_state()==FINNISH_ROTATION){
+		if(get_current_state()==FINNISH_ROTATION){
+
 			rotate_ccw();
 			time_b = chVTGetSystemTime();
+
 			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
+
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
 				//set_current_country(CAT);
 				set_current_state(IDENTIFY_FLAG); 
+				chThdSleepMilliseconds(1000);
 			}
 		}
 
-		while(get_current_state()==PREPARE_NEXT_DETECTION){
+		if(get_current_state()==PREPARE_NEXT_DETECTION){
 			rotate_ccw();
 			time_b = chVTGetSystemTime();
+
 			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA*4))){
+
 				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
 				//set_current_country(CAT);
@@ -129,7 +139,7 @@ static THD_FUNCTION(Movement, arg) {
 			}
 		}
 
-		while(get_current_state()==CENTER_FLAG){ // no forward or backward
+		if(get_current_state()==CENTER_FLAG){ // no forward or backward
 			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
 			time = chVTGetSystemTime();
 			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
@@ -146,7 +156,7 @@ static THD_FUNCTION(Movement, arg) {
 			// [ms]->[system ticks]
 		}
 
-		while(get_current_state()==APPROACH_FLAG){ // forward
+		if(get_current_state()==APPROACH_FLAG){ // forward
 			go_forward();
 			if(VL53L0X_get_dist_mm()<APPROACH_DIST)
 				{
@@ -155,7 +165,6 @@ static THD_FUNCTION(Movement, arg) {
 					set_current_state(ANIMATION); 
 				}
 		}
-
 		chThdYield();
     }
 }

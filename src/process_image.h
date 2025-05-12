@@ -9,7 +9,7 @@
 #define MID_LINE_VALUE 260			
 #define BOTTOM_LINE_VALUE 420
 
-#define NB_COLOURS_DETECTABLE 3		// 1:RED 2:GREEN 3:BLUE
+#define NB_COLOURS_DETECTABLE 5		// RED , GREEN, BLUE, TOO_SMALL , I_DONT_KNOW
 #define CONSISTENT_ENOUGH 5			// Experimental value
 #define THRESHOLD_DIFF 15000		// Experimental value
 #define ENOUGH_COLOR_REPETITION 3	// Experimental value
@@ -54,12 +54,11 @@ void process_image_start(void);
 uint8_t max3(uint32_t* tab);		// version avec thresholds
 void nettoyage_de_printemps(void);
 void announce_consistent_result(uint8_t consistent_result);
+void announce_flag_v1(void);
 void announce_flag(void);
-void announce_flag_v2(void);
 void erease_flag(void);
 
 void add_for_average(void);
-void divise_pour_moyenner(void);
 void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);

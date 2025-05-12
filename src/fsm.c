@@ -22,4 +22,9 @@ void set_current_state(uint8_t state){
     current_state=state;
 }
 
+/*
+static BSEMAPHORE_DECL(image_ready_sem, TRUE);
+chBSemSignal(&image_ready_sem);
+chBSemWait(&image_ready_sem);
+*/
 

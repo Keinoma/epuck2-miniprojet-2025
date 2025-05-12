@@ -43,6 +43,8 @@ static THD_FUNCTION(Animation, arg)
 
         while (get_current_state() == ANIMATION)
         {
+            init_consistency();
+            // So the last consistent decision won't impact the first intermediate_result for the next detection
 
             switch (current_country){
                 case CHINA: // CHINA
@@ -109,12 +111,14 @@ static THD_FUNCTION(Animation, arg)
                     set_current_state(READY_FOR_NEW_FLAG);
                     break;
             }
+
             stopCurrentSoundFile();
             waitSoundFileHasFinished();
             halt_motors();
             clear_leds();
             set_current_state(PREPARE_NEXT_DETECTION);
             begin_time_measure();
+            
             chThdYield();
         }
     }
