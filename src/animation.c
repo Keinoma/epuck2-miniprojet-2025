@@ -41,8 +41,7 @@ static THD_FUNCTION(Animation, arg)
     while (1)
     {
 
-        while (get_current_state() == ANIMATION)
-        {
+        if(get_current_state() == ANIMATION){
 
             switch (current_country){
                 case CHINA: // CHINA

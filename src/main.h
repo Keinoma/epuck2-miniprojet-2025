@@ -27,7 +27,7 @@ extern "C" {
 #define MAX_SUM_ERROR 			(MOTOR_SPEED_LIMIT/KI)
 #define SPEED_TURN              150     //Experimental value
 #define SPEED_STRAIGHT          200
-#define ROTATION_THRESHOLD		10
+#define ROTATION_THRESHOLD		15
 #define SPEED_THRESHOLD         40
 #define ROTATION_COEFF			2 
 #define DELTA_TIME_ROTA         400

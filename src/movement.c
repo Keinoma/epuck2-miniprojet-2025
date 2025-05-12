@@ -16,9 +16,12 @@
 static BSEMAPHORE_DECL(approach_flag, TRUE);
 static bool enabled_motors = false;
 
-systime_t time_a = 0;
-systime_t time_b = 0;
-// so they dont remain uninitialized
+static systime_t time_a = 0;
+static systime_t time_b = 0;
+
+static uint8_t dist_a = 0;
+static uint8_t dist_b = 0;
+static uint8_t dist_updated = 0;
 
 void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
@@ -50,8 +53,7 @@ void halt_motors(void){
 
 
 
-//simple PI regulator implementation
-int16_t pi_regulator(float distance, float goal){
+int16_t pi_regulator(uint8_t distance, uint8_t goal){
 
 	float error = 0;
 	float speed = 0;
@@ -80,52 +82,17 @@ int16_t pi_regulator(float distance, float goal){
     return (int16_t)speed;
 }
 
-static THD_WORKING_AREA(waMovement, 1024);
-static THD_FUNCTION(Movement, arg) {
+static THD_WORKING_AREA(waPrepNextDetect, 256);
+static THD_FUNCTION(PrepNextDetect, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
 
 	
-    //int16_t speed = 0;
-    int16_t speed_correction = 0;
-    systime_t time = chVTGetSystemTime();
-	uint8_t distance = 0;
 
     while(1){
 
-		while(get_current_state()==SEARCH_FLAG){
-			
-			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
-			rotate_ccw();
-			distance = VL53L0X_get_dist_mm();
-			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance);
-			if((distance < SEARCH_DIST_MIN) &&(distance > 0))
-			{
-				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
-				set_current_state(FINNISH_ROTATION);
-				begin_time_measure();
-			}		
-		} 
-
-		while(get_current_state()==FINNISH_ROTATION){
-			rotate_ccw();
-			time_b = chVTGetSystemTime();
-			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
-				halt_motors();
-				//set_current_country(CAT);
-				set_current_state(IDENTIFY_FLAG); 
-				/*
-				if(CameraIsSuspended()){
-					toogle_CamSusp();
-					chThdResumeI(&refCamera, MSG_OK);
-				}
-				*/
-			}
-		}
-
-		while(get_current_state()==PREPARE_NEXT_DETECTION){
+		if(get_current_state()==PREPARE_NEXT_DETECTION){
 			rotate_ccw();
 			time_b = chVTGetSystemTime();
 			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA*4))){
@@ -134,26 +101,9 @@ static THD_FUNCTION(Movement, arg) {
 				//set_current_country(CAT);
 				reset_line_value();
 				set_current_state(SEARCH_FLAG); 
-			}
+			}	
 		}
-
-		while(get_current_state()==CENTER_FLAG){ // no forward or backward
-			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
-			time = chVTGetSystemTime();
-			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
-			
-			if(abs(speed_correction) < ROTATION_THRESHOLD){
-				speed_correction = 0;
-				set_current_state(IDENTIFY_FLAG);
-			}
-			if (enabled_motors){
-				right_motor_set_speed(ROTATION_COEFF * speed_correction);
-				left_motor_set_speed(ROTATION_COEFF * speed_correction);
-			}
-			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
-			// [ms]->[system ticks]
-		}
-
+		/*
 		while(get_current_state()==APPROACH_FLAG){ // forward
 			go_forward();
 			if(VL53L0X_get_dist_mm()<APPROACH_DIST)
@@ -163,44 +113,136 @@ static THD_FUNCTION(Movement, arg) {
 					set_current_state(ANIMATION); 
 				}
 		}
-
-		chThdYield();
+		*/
+		chThdSleepMilliseconds(200);
     }
 }
 
-void pi_regulator_start(void) {
-	chThdCreateStatic(waMovement, sizeof(waMovement), NORMALPRIO, Movement, NULL);
+void PrepNextDetect_start(void) {
+	chThdCreateStatic(waPrepNextDetect, sizeof(waPrepNextDetect), NORMALPRIO, PrepNextDetect, NULL);
 }
 
 
-/*
-static THD_WORKING_AREA(waTurnAround, 1024);
-static THD_FUNCTION(TurnAround, arg) {
+static THD_WORKING_AREA(waSearchFlag, 256);
+static THD_FUNCTION(SearchFlag, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
+
 	while(1){
+
+		if(get_current_state()==SEARCH_FLAG){
+
+			rotate_ccw();
+			dist_b = VL53L0X_get_dist_mm();
+			//dist_a = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a);
+			chprintf((BaseSequentialStream *) &SD3, "Bs: %d \n", dist_b);
+			
+			if((dist_a != 0) && ((dist_a - dist_b) > BIG_DIST_GAP)){
+				set_current_state(CENTER_FLAG); 
+			}
+			else{
+				dist_a = dist_b;
+			}
+		}
+		/*
 		while(get_current_state()==SEARCH_FLAG){
-		chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
-		rotate_ccw();
-		if(VL53L0X_get_dist_mm()<SEARCH_DIST_MIN){
-			halt_motors();
-			if(get_current_state()==SEARCH_FLAG){
-				set_current_state(CENTER_FLAG); // incr_current_state();
-			} 
-		}
 
-		chThdYield();
+			rotate_ccw();
+			dist_b = VL53L0X_get_dist_mm();
+			//dist_a = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a, "Bs: %d \n", dist_b);
+			
+			if((dist_a < SEARCH_DIST_MIN) && (dist_a > 0))
+			{
+				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
+				//set_current_state(CENTER_FLAG); steps1 = right_motor_get_pos();
+				set_current_state(FINNISH_ROTATION);
+				begin_time_measure();
+			}
 		}
+		*/
+		chThdSleepMilliseconds(200);
 	}
-	
 }
 
-void turnAround_start(void) {
-	chprintf((BaseSequentialStream *) &SD3, "\n\n turn started  \n\n");
-	chThdCreateStatic(waTurnAround, sizeof(waTurnAround), NORMALPRIO, TurnAround, NULL);
+void SearchFlag_start(void){
+	chThdCreateStatic(waSearchFlag, sizeof(SearchFlag), NORMALPRIO, SearchFlag, NULL);
 }
-*/
+
+
+static THD_WORKING_AREA(waCenterFlag, 256);
+static THD_FUNCTION(CenterFlag, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+	while(1){
+
+		if(get_current_state()==CENTER_FLAG){ // no forward or backward
+
+			rotate_ccw();
+			dist_a = VL53L0X_get_dist_mm();
+			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a);
+			chprintf((BaseSequentialStream *) &SD3, "Bs: %d \n", dist_b);
+
+			if((dist_a - dist_b) > BIG_DIST_GAP){
+				set_current_state(FINNISH_ROTATION); 
+			}
+		}
+		chThdSleepMilliseconds(200);
+	}
+}
+
+void CenterFlag_start(void){
+	chThdCreateStatic(waCenterFlag, sizeof(CenterFlag), NORMALPRIO, CenterFlag, NULL);
+}
+
+
+
+
+static THD_WORKING_AREA(waFinnishRota, 256);
+static THD_FUNCTION(FinnishRota, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+	while(1){
+
+		if(get_current_state()==FINNISH_ROTATION){
+
+			rotate_cw(); //cw now !!
+			dist_updated = VL53L0X_get_dist_mm();
+
+			if((dist_updated - abs((dist_a + dist_b)/2)) <= ROTATION_THRESHOLD){
+				halt_motors();
+				set_current_state(IDENTIFY_FLAG); 
+				//PID control would work, but no need of such precision
+			}
+		}
+		chThdSleepMilliseconds(200);
+		/*
+		while(get_current_state()==FINNISH_ROTATION){
+			rotate_ccw();
+			time_b = chVTGetSystemTime();
+			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				//set_current_country(CAT);
+				set_current_state(IDENTIFY_FLAG);
+			}
+		}
+		*/
+	}
+}
+
+void FinnishRota_start(void){
+	chThdCreateStatic(waFinnishRota, sizeof(FinnishRota), NORMALPRIO, FinnishRota, NULL);
+}
+
+
+
 
 void set_enabled_motors(bool enable) {
 	enabled_motors = enable;
