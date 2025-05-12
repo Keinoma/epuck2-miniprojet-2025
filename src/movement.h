@@ -20,8 +20,8 @@
 #define DELTA_TIME_ROTA         300
 
 
-//start the PI regulator thread
-void pi_regulator_start(void);
+
+void Movement_start(void);
 //handle motors
 void set_enabled_motors(bool enable);
 void toogle_enabled_motors(void);

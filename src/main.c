@@ -91,11 +91,7 @@ int main(void)
 
 	//stars the threads for the pi regulator and the processing of the image
 	VL53L0X_start();
-	PrepNextDetect_start();
- 	SearchFlag_start();
- 	CenterFlag_start();
-	FinnishRota_start();
- 	PrepNextDetect_start();
+	Movement_start();
 	process_image_start();
 	//turnAround_start();
 	animation_start();

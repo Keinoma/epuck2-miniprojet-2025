@@ -119,7 +119,7 @@ static THD_FUNCTION(Animation, arg)
             set_current_state(PREPARE_NEXT_DETECTION);
             begin_time_measure();
             
-            chThdYield();
+            chThdSleepMilliseconds(1000);
         }
     }
 }

@@ -19,10 +19,6 @@ static bool enabled_motors = false;
 static systime_t time_a = 0;
 static systime_t time_b = 0;
 
-static uint8_t dist_a = 0;
-static uint8_t dist_b = 0;
-static uint8_t dist_updated = 0;
-
 void rotate_ccw(void){
 	right_motor_set_speed(SPEED_TURN);
 	left_motor_set_speed(-SPEED_TURN);
@@ -82,8 +78,8 @@ int16_t pi_regulator(uint8_t distance, uint8_t goal){
     return (int16_t)speed;
 }
 
-static THD_WORKING_AREA(waPrepNextDetect, 256);
-static THD_FUNCTION(PrepNextDetect, arg) {
+static THD_WORKING_AREA(waMovement, 1024);
+static THD_FUNCTION(Movement, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
@@ -171,129 +167,9 @@ static THD_FUNCTION(PrepNextDetect, arg) {
     }
 }
 
-void PrepNextDetect_start(void) {
-	chThdCreateStatic(waPrepNextDetect, sizeof(waPrepNextDetect), NORMALPRIO, PrepNextDetect, NULL);
+void Movement_start(void) {
+	chThdCreateStatic(waMovement, sizeof(waMovement), NORMALPRIO, Movement, NULL);
 }
-
-
-static THD_WORKING_AREA(waSearchFlag, 256);
-static THD_FUNCTION(SearchFlag, arg) {
-
-    chRegSetThreadName(__FUNCTION__);
-    (void)arg;
-
-	while(1){
-
-		if(get_current_state()==SEARCH_FLAG){
-
-			rotate_ccw();
-			dist_b = VL53L0X_get_dist_mm();
-			//dist_a = VL53L0X_get_dist_mm();
-			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a);
-			chprintf((BaseSequentialStream *) &SD3, "Bs: %d \n", dist_b);
-			
-			if((dist_a != 0) && ((dist_a - dist_b) > BIG_DIST_GAP)){
-				set_current_state(CENTER_FLAG); 
-			}
-			else{
-				dist_a = dist_b;
-			}
-		}
-		/*
-		while(get_current_state()==SEARCH_FLAG){
-
-			rotate_ccw();
-			dist_b = VL53L0X_get_dist_mm();
-			//dist_a = VL53L0X_get_dist_mm();
-			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a, "Bs: %d \n", dist_b);
-			
-			if((dist_a < SEARCH_DIST_MIN) && (dist_a > 0))
-			{
-				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
-				//set_current_state(CENTER_FLAG); steps1 = right_motor_get_pos();
-				set_current_state(FINNISH_ROTATION);
-				begin_time_measure();
-			}
-		}
-		*/
-		chThdSleepMilliseconds(200);
-	}
-}
-
-void SearchFlag_start(void){
-	chThdCreateStatic(waSearchFlag, sizeof(SearchFlag), NORMALPRIO, SearchFlag, NULL);
-}
-
-
-static THD_WORKING_AREA(waCenterFlag, 256);
-static THD_FUNCTION(CenterFlag, arg) {
-
-    chRegSetThreadName(__FUNCTION__);
-    (void)arg;
-
-	while(1){
-
-		if(get_current_state()==CENTER_FLAG){ // no forward or backward
-
-			rotate_ccw();
-			dist_a = VL53L0X_get_dist_mm();
-			chprintf((BaseSequentialStream *) &SD3, "As: %d \n", dist_a);
-			chprintf((BaseSequentialStream *) &SD3, "Bs: %d \n", dist_b);
-
-			if((dist_a - dist_b) > BIG_DIST_GAP){
-				set_current_state(FINNISH_ROTATION); 
-			}
-		}
-		chThdSleepMilliseconds(200);
-	}
-}
-
-void CenterFlag_start(void){
-	chThdCreateStatic(waCenterFlag, sizeof(CenterFlag), NORMALPRIO, CenterFlag, NULL);
-}
-
-
-
-
-static THD_WORKING_AREA(waFinnishRota, 256);
-static THD_FUNCTION(FinnishRota, arg) {
-
-    chRegSetThreadName(__FUNCTION__);
-    (void)arg;
-
-	while(1){
-
-		if(get_current_state()==FINNISH_ROTATION){
-
-			rotate_cw(); //cw now !!
-			dist_updated = VL53L0X_get_dist_mm();
-
-			if((dist_updated - abs((dist_a + dist_b)/2)) <= ROTATION_THRESHOLD){
-				halt_motors();
-				set_current_state(IDENTIFY_FLAG); 
-				//PID control would work, but no need of such precision
-			}
-		}
-		chThdSleepMilliseconds(200);
-		/*
-		while(get_current_state()==FINNISH_ROTATION){
-			rotate_ccw();
-			time_b = chVTGetSystemTime();
-			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
-				halt_motors();
-				//set_current_country(CAT);
-				set_current_state(IDENTIFY_FLAG);
-			}
-		}
-		*/
-	}
-}
-
-void FinnishRota_start(void){
-	chThdCreateStatic(waFinnishRota, sizeof(FinnishRota), NORMALPRIO, FinnishRota, NULL);
-}
-
 
 
 

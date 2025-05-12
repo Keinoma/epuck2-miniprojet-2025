@@ -416,11 +416,3 @@ void erease_flag(void){
 		flag[i]=0;
 	}
 }
-
-bool CameraIsSuspended(void){
-	return CameraSuspended;
-}
- 
-void toogle_CamSusp(void){
-	CameraSuspended = !(CameraSuspended);
-}
