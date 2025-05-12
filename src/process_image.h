@@ -13,6 +13,7 @@
 #define CONSISTENT_ENOUGH 5			// Experimental value
 #define THRESHOLD_DIFF 15000		// Experimental value
 #define ENOUGH_COLOR_REPETITION 3	// Experimental value
+#define TOO_MANY_ATTEMPTS		7	// Experimental value
 #define MEAN_BUFFERS 2				// To detect a colour ->mean over n buffers to avoid errors								
 									// ctrl+F in process_image.c "MEAN_BUFFERmax"
 

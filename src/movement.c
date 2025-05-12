@@ -13,7 +13,7 @@
 #include "fsm.h"
 #include "animation.h"
 
-static BSEMAPHORE_DECL(approach_flag, TRUE);
+
 static bool enabled_motors = false;
 
 static systime_t time_a = 0;
@@ -48,51 +48,20 @@ void halt_motors(void){
 }
 
 
-
-int16_t pi_regulator(uint8_t distance, uint8_t goal){
-
-	float error = 0;
-	float speed = 0;
-	static float sum_error = 0;
-	error = distance - goal;
-
-	//disables the PI regulator if the error is to small
-	//this avoids to always move as we cannot exactly be where we want and 
-	//the camera is a bit noisy
-	if(fabs(error) < ERROR_THRESHOLD){
-		return 0;
-	}
-
-	sum_error += error;
-
-	//we set a maximum and a minimum for the sum to avoid an uncontrolled growth
-	//anti-windup measures litterally
-	if(sum_error > MAX_SUM_ERROR){
-		sum_error = MAX_SUM_ERROR;
-	}else if(sum_error < -MAX_SUM_ERROR){
-		sum_error = -MAX_SUM_ERROR;
-	}
-
-	speed = KP * error + KI * sum_error;
-
-    return (int16_t)speed;
-}
-
-static THD_WORKING_AREA(waMovement, 1024);
-static THD_FUNCTION(Movement, arg) {
+//=====================================================================================
+static THD_WORKING_AREA(waSearchFlag, 256);
+static THD_FUNCTION(SearchFlag, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-
 	
-    //int16_t speed = 0;
-    int16_t speed_correction = 0;
+
+
 	uint16_t distance_flag = 0;
-    systime_t time = chVTGetSystemTime();
 
-    while(1){
 
-		if(get_current_state()==SEARCH_FLAG){
+    while(1){	
+		chBSemWait(&searchflag);
 			
 			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
 			rotate_ccw();
@@ -104,69 +73,100 @@ static THD_FUNCTION(Movement, arg) {
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
 				begin_time_measure();
-				set_current_state(FINNISH_ROTATION);
+				
+				chSysLock();
+				set_current_state(FINISH_ROTATION);
+				chSysUnlock(); 
+
+				chBSemSignal(&verifystate);
+				chThdSleepMilliseconds(200);
 			}		
-		} 
-
-		if(get_current_state()==FINNISH_ROTATION){
-
-			rotate_ccw();
-			time_b = chVTGetSystemTime();
-
-			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA))){
-
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
-				halt_motors();
-				set_current_state(IDENTIFY_FLAG); 
-				//chThdSleepMilliseconds(1000);
-			}
-		}
-
-		if(get_current_state()==PREPARE_NEXT_DETECTION){
-			rotate_ccw();
-			time_b = chVTGetSystemTime();
-
-			if(time_b > (time_a + MS2ST(DELTA_TIME_ROTA*4))){
-
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
-				halt_motors();
-				reset_line_value();
-				set_current_state(SEARCH_FLAG); 
-			}	
-		}
-
-		if(get_current_state()==CENTER_FLAG){ // no forward or backward
-			chprintf((BaseSequentialStream *) &SD3, "\n\n centering  \n\n");
-			time = chVTGetSystemTime();
-			speed_correction = (get_line_position() - (IMAGE_BUFFER_SIZE/2)); 
-			
-			if(abs(speed_correction) < ROTATION_THRESHOLD){
-				speed_correction = 0;
-				set_current_state(IDENTIFY_FLAG);
-			}
-			if (enabled_motors){
-				right_motor_set_speed(ROTATION_COEFF * speed_correction);
-				left_motor_set_speed(ROTATION_COEFF * speed_correction);
-			}
-			chThdSleepUntilWindowed(time, time + MS2ST(10)); //100Hz
-			// [ms]->[system ticks]
-		}
-
-		if(get_current_state()==APPROACH_FLAG){ // forward
-			go_forward();
-			if(VL53L0X_get_dist_mm()<APPROACH_DIST)
-				{
-					chprintf((BaseSequentialStream *) &SD3, "\n\n stop motors  \n\n");
-					halt_motors();
-					set_current_state(ANIMATION); 
-				}
-		}
+		
+		chBSemSignal(&verifystate);
+		// when a thread is done with is task and sets the current_state
+		// it will automatically call the Manager's thread
 		chThdYield();
     }
 }
 
-void Movement_start(void) {
-	chThdCreateStatic(waMovement, sizeof(waMovement), NORMALPRIO, Movement, NULL);
+void SearchFlag_start(void) {
+	chThdCreateStatic(waSearchFlag, sizeof(waSearchFlag), NORMALPRIO, SearchFlag, NULL);
+}
+
+
+//=====================================================================================
+static THD_WORKING_AREA(waFinishRota, 256);
+static THD_FUNCTION(FinishRota, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+	
+    while(1){
+
+		chBSemWait(&finishrota);
+
+			rotate_ccw();
+			time_b = chVTGetSystemTime();
+
+			if(time_b > (time_a + MS2ST(TIME_FINISH_ROTA))){
+
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				
+				chSysLock();
+				set_current_state(IDENTIFY_FLAG);
+				chSysUnlock(); 
+
+				chBSemSignal(&verifystate);
+				chThdSleepMilliseconds(200);
+			}
+
+		chBSemSignal(&verifystate);
+		chThdYield();
+    }
+}
+
+void FinishRota_start(void) {
+	chThdCreateStatic(waFinishRota, sizeof(waFinishRota), NORMALPRIO, FinishRota, NULL);
+}
+
+
+//=====================================================================================
+static THD_WORKING_AREA(waPrepareNext, 256);
+static THD_FUNCTION(PrepareNext, arg) {
+
+    chRegSetThreadName(__FUNCTION__);
+    (void)arg;
+
+    while(1){
+
+		chBSemWait(&preparenext);
+
+			rotate_ccw();
+			time_b = chVTGetSystemTime();
+
+			if(time_b > (time_a + MS2ST(TIME_PREPARE_NEW))){
+
+				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				halt_motors();
+				reset_line_value();
+				
+				chSysLock();
+				set_current_state(SEARCH_FLAG);
+				chSysUnlock(); 
+
+				chBSemSignal(&verifystate);
+				chThdSleepMilliseconds(200);
+			}
+			
+		chBSemSignal(&verifystate);
+		chThdYield();		
+    }
+}
+
+void PrepareNext_start(void) {
+	chThdCreateStatic(waPrepareNext, sizeof(waPrepareNext), NORMALPRIO, PrepareNext, NULL);
 }
 
 
@@ -179,9 +179,7 @@ void toogle_enabled_motors() {
 	enabled_motors = !enabled_motors;
 }
 
-void send_approach_flag(void){
-	chBSemSignal(&approach_flag);
-}
+
 
 void begin_time_measure(void){
 	time_a = chVTGetSystemTime();

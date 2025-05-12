@@ -92,7 +92,9 @@ int main(void)
 	//stars the threads for the pi regulator and the processing of the image
 	VL53L0X_start();
 	ManagerFSM_start();
-	Movement_start();
+	SearchFlag_start();
+	FinishRota_start();
+	PrepareNext_start();
 	process_image_start();
 	//turnAround_start();
 	animation_start();
@@ -109,6 +111,8 @@ int main(void)
 				set_current_state(SEARCH_FLAG);
 			}
 		}
+
+		chBSemSignal(&verifystate);
 		chThdYield(); 
     }
 }

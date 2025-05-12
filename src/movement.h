@@ -17,15 +17,16 @@
 #define ROTATION_THRESHOLD		10
 #define SPEED_THRESHOLD         40
 #define ROTATION_COEFF			2 
-#define DELTA_TIME_ROTA         300
+#define TIME_FINISH_ROTA        300     //Experimental value
+#define TIME_PREPARE_NEW        1600    //Experimental value
 
 
-
-void Movement_start(void);
-//handle motors
+void SearchFlag_start(void);
+void FinishRota_start(void);
+void PrepareNext_start(void);
 void set_enabled_motors(bool enable);
 void toogle_enabled_motors(void);
-void send_approach_flag(void);
+
 void rotate_cw(void);
 void rotate_ccw(void);
 void go_forward(void);

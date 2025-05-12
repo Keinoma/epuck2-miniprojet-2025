@@ -9,8 +9,7 @@
 #define APPROACH_FLAG 0x8           //0b00001000
 #define ANIMATION 0x10              //0b00010000
 #define READY_FOR_NEW_FLAG 0x20     //0b00100000
-#define FINNISH_ROTATION 0x30       //0b01000000
-#define FINISH_ROTATION 0x30        // si erreur d'orthographe
+#define FINISH_ROTATION 0x30       //0b01000000
 #define PREPARE_NEXT_DETECTION 0x40 //0b10000000
 */
 
@@ -23,17 +22,16 @@ enum{
     ANIMATION,
     READY_FOR_NEW_FLAG,
     FINISH_ROTATION,
-    FINNISH_ROTATION, // si erreur d'orthographe
     PREPARE_NEXT_DETECTION,
 };
 
 
 extern binary_semaphore_t searchflag;
-extern binary_semaphore_t finishrotation;
+extern binary_semaphore_t finishrota;
 extern binary_semaphore_t identifyflag;
 extern binary_semaphore_t animation;
 extern binary_semaphore_t preparenext; 
-extern binary_semaphore_t changestate;                
+extern binary_semaphore_t verifystate;                
 
 uint8_t get_current_state(void);
 void set_current_state(uint8_t state);

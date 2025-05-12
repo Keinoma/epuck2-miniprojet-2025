@@ -8,6 +8,7 @@
 #include <leds.h>
 
 #include "process_image.h"
+#include "animation.h"
 #include "movement.h"
 #include "main.h"
 #include "fsm.h"
@@ -24,7 +25,6 @@ static bool detection_envoyable = FALSE;
 static uint16_t intensities[NB_COLOURS_DETECTABLE] = {0};
 static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0}; 
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
-static uint8_t intermediate_result = 0;
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
 static uint16_t flag[NB_COLOURS_DETECTABLE] = {0}; //0:red, 1:green, 2:blue, 3:small, 4:idk
@@ -59,7 +59,6 @@ void nettoyage_de_printemps(void){
 		intensities[i] = 0;
 		mean_intensities[i] = 0;
 	}
-	intermediate_result = 0;
 }
 
 void add_for_average(void){
@@ -122,9 +121,13 @@ void announce_flag(void){
 // In our case, not many flags. One flag/colour
 // This function would grow significantly if we had more flag to detect
 
+	bool is_valid = FALSE;
 	for (uint8_t i = 0; i < NB_COLOURS_DETECTABLE; i++)
 	{
-		if(flag[i] >= ENOUGH_COLOR_REPETITION){
+		is_valid = (((i<TOO_SMALL) && (flag[i] >= ENOUGH_COLOR_REPETITION)) 
+				|| ((i>LINE_IS_BLUE) && (flag[i] >= TOO_MANY_ATTEMPTS))); 
+				
+		if(is_valid){
 			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
 
 			set_current_country(i);
@@ -262,16 +265,17 @@ static THD_FUNCTION(CaptureImage, arg) {
 	dcmi_prepare();
 
     while(1){
-		//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
-		po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
-        //starts a capture
-		dcmi_capture_start();
-		//waits for the capture to be done
-		wait_image_ready();
-		//signals an image has been captured
-		if(get_current_state()==IDENTIFY_FLAG){ 
+
+		chBSemWait(&identifyflag);
+
+			//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
+			po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+			//starts a capture
+			dcmi_capture_start();
+			//waits for the capture to be done
+			wait_image_ready();
+			//signals an image has been captured
 			chBSemSignal(&image_ready_sem);
-		}
     }
 }
 
@@ -282,14 +286,9 @@ static THD_FUNCTION(ProcessImage, arg) {
     (void)arg;
 
 	uint8_t *img_buff_ptr;
-	
-	uint8_t imageR[IMAGE_BUFFER_SIZE] = {0};
-	/*
-	uint8_t imageG[IMAGE_BUFFER_SIZE] = {0};
-	uint8_t imageB[IMAGE_BUFFER_SIZE] = {0};
-	*/
-	uint16_t lineWidth = 0;
-	//thread_reference_t refCamera;
+	uint8_t intermediate_result = 0;
+
+
 
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
@@ -301,7 +300,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 			for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
 				
-				intensities[0] = imageR[i/2] = (uint8_t)img_buff_ptr[i] & 0xF8;
+				intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
 				// RED: [RRRRR000]
 				
 				intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
@@ -317,29 +316,12 @@ static THD_FUNCTION(ProcessImage, arg) {
 				// 		= [111111000]*(IMAGE_BUFFER_SIZE/2)*MEAN_BUFFER 
 				// 		> 80'000*MEAN_BUFFER <=> mean_intensities must contain uint32_t										  
 
-			}
-			
-			lineWidth = extract_line_width(imageR);
-			if(lineWidth){
-			//converts the width into a distance between the robot and the camera
-
-				distance_cm = PXTOCM/lineWidth;
-			}
-		
-			/*
-			if(send_to_computer){
-				//sends to the computer the image
-				//SendUint8ToComputer(image, IMAGE_BUFFER_SIZE);
-			}
-			//invert the boo
-			send_to_computer = !send_to_computer;
-			*/
-		}
+		}}
 
 		// At this point, only the three first index of mean_intensities are fullfilled
 		intermediate_result = max3(mean_intensities);
-			// Now, intermediate_result can = (0,1,2,3,4)
-			// 0:red, 1:green, 2:blue, 3:small, 4:idk
+		// Now, intermediate_result can = (0,1,2,3,4)
+		// 0:red, 1:green, 2:blue, 3:small, 4:idk
 
 		actualise_consistency(intermediate_result);
 
@@ -351,11 +333,14 @@ static THD_FUNCTION(ProcessImage, arg) {
 			flag[intermediate_result]++;
 
 			announce_flag();
+			
 			incr_selected_line();
-			chThdSleepMilliseconds(500);
 
 		}
-		nettoyage_de_printemps(); //remet à 0 les scores, intensities etc...
+		nettoyage_de_printemps();
+		intermediate_result = 0;
+
+		chBSemSignal(&verifystate);
 		chThdYield(); 
     }
 }
