@@ -55,8 +55,6 @@ static THD_FUNCTION(SearchFlag, arg) {
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
 	
-
-
 	uint16_t distance_flag = 0;
 
 
@@ -77,9 +75,6 @@ static THD_FUNCTION(SearchFlag, arg) {
 				chSysLock();
 				set_current_state(FINISH_ROTATION);
 				chSysUnlock(); 
-
-				chBSemSignal(&verifystate);
-				chThdSleepMilliseconds(200);
 			}		
 		
 		chBSemSignal(&verifystate);
@@ -117,9 +112,6 @@ static THD_FUNCTION(FinishRota, arg) {
 				chSysLock();
 				set_current_state(IDENTIFY_FLAG);
 				chSysUnlock(); 
-
-				chBSemSignal(&verifystate);
-				chThdSleepMilliseconds(200);
 			}
 
 		chBSemSignal(&verifystate);
@@ -159,10 +151,6 @@ static THD_FUNCTION(PrepareNext, arg) {
 				chSysLock();
 				set_current_state(SEARCH_FLAG);
 				chSysUnlock(); 
-				
-
-				chBSemSignal(&verifystate);
-				chThdSleepMilliseconds(200);
 			}
 			
 		chBSemSignal(&verifystate);
@@ -174,8 +162,6 @@ void PrepareNext_start(void) {
 	chThdCreateStatic(waPrepareNext, sizeof(waPrepareNext), NORMALPRIO, PrepareNext, NULL);
 }
 
-
-
 void set_enabled_motors(bool enable) {
 	enabled_motors = enable;
 }
@@ -183,8 +169,6 @@ void set_enabled_motors(bool enable) {
 void toogle_enabled_motors() {
 	enabled_motors = !enabled_motors;
 }
-
-
 
 void begin_time_measure(void){
 	time_a = chVTGetSystemTime();

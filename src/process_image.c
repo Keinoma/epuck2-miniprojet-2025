@@ -205,27 +205,18 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint8_t *img_buff_ptr;
 	uint8_t intermediate_result = 0;
 
-
-
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
 
-			//waits until an image has been captured
-			chBSemWait(&image_ready_sem);
-			//gets the pointer to the array filled with the last image in RGB565    
+			chBSemWait(&image_ready_sem);  
 			img_buff_ptr = dcmi_get_last_image_ptr();
 
 			for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
 				
 				intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
-				// RED: [RRRRR000]
-				
 				intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
-				// GREEN: [GGGGGG00]
-				
 				intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-				//intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-				// BLUE: [BBBBB00]
+			//	intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
 				add_for_average(); 
 				// 1)	no need to divide: won't save memory & final comparison seeks a maximum either way
