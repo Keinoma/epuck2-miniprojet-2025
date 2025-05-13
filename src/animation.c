@@ -139,7 +139,41 @@ static THD_FUNCTION(Animation, arg)
                 set_current_state(PREPARE_NEXT_DETECTION);
                 begin_time_measure();
                 break;
-            
+
+            case THINKING:
+                playSoundFile("thinking.wav", SF_SIMPLE_PLAY);
+
+                // Circular animation with LED 1, 3, 5, 7 and RGB LED 2, 4, 6, 8 (set to red)
+                // Turns them on and off in a circular way one by one
+
+                for (size_t i = 0; i < 10; i++)
+                {
+                    set_led(LED1, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED1, 0);
+                    set_rgb_led(LED2, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED2, 0, 0, 0);
+                    set_led(LED3, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED3, 0);
+                    set_rgb_led(LED4, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED4, 0, 0, 0);
+                    set_led(LED5, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED5, 0);
+                    set_rgb_led(LED6, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED6, 0, 0, 0);
+                    set_led(LED7, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED7, 0);
+                    set_rgb_led(LED8, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED8, 0, 0, 0);
+                }
+            break;
         }
 
         /*

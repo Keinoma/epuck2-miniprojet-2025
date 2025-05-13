@@ -8,6 +8,7 @@ enum{
     GREENLAND,
     CAT,
     NO_COUNTRY,
+    THINKING,
 };
 
 void animation_start(void);
