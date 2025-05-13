@@ -40,13 +40,17 @@ static THD_FUNCTION(Animation, arg)
 
     while (1)
     {
+        stopCurrentSoundFile();           
+        waitSoundFileHasFinished();                                   
+        playSoundFile("greenland.wav", SF_SIMPLE_PLAY); 
+
         chBSemWait(&animation);
 
         switch (current_country){
-            case CHINA: // CHINA
+            case CHINA: 
+                stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("china.wav", SF_SIMPLE_PLAY);
-                // playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
                 set_all_RGB_LED(100, 0, 0);
 
                 for (uint8_t j = 0; j < 10; j++)
@@ -64,7 +68,8 @@ static THD_FUNCTION(Animation, arg)
                 begin_time_measure();
                 break;
 
-            case IRAN: // IRAN
+            case IRAN: 
+                stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("iran.wav", SF_SIMPLE_PLAY);
 
@@ -83,7 +88,8 @@ static THD_FUNCTION(Animation, arg)
                 begin_time_measure();
                 break;
 
-            case LOVERUSSIA: // LOVERUSSIA
+            case LOVERUSSIA: 
+                stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("russia.wav", SF_SIMPLE_PLAY);
 
@@ -118,9 +124,10 @@ static THD_FUNCTION(Animation, arg)
                 break;
             */
 
-            case CAT:           
-                waitSoundFileHasFinished();                                   // CAT
-                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); // miaou
+            case CAT:
+                stopCurrentSoundFile();           
+                waitSoundFileHasFinished();                                   
+                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); 
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
