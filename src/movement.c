@@ -138,7 +138,7 @@ static THD_FUNCTION(PrepareNext, arg) {
 			rotate_ccw();
 			init_consistency();
 			empty_flag();
-			reset_line_value();
+			reset_line_val();
         	// So the last consistent decision won't impact the first intermediate_result for the next detection
 			
 			time_b = chVTGetSystemTime();

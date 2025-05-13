@@ -16,9 +16,8 @@
 
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
 
-static line_selection_t selected_line = TOP_LINE;
-static uint16_t selected_line_value = TOP_LINE_VALUE;
-static bool detection_envoyable = FALSE;
+static line_selection_t selected_line_pos = TOP_LINE;
+static uint16_t selected_line_val = TOP_LINE_VAL;
 
 static uint16_t intensities[NB_COLOURS_DETECTABLE] = {0};
 static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0}; 
@@ -176,7 +175,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-	po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+	po8030_advanced_config(FORMAT_RGB565, 0, selected_line_val, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
 	dcmi_enable_double_buffering();
 	dcmi_set_capture_mode(CAPTURE_ONE_SHOT);
 	dcmi_prepare();
@@ -186,7 +185,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 		chBSemWait(&identifyflag);
 
 			//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
-			po8030_advanced_config(FORMAT_RGB565, 0, selected_line_value, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
+			po8030_advanced_config(FORMAT_RGB565, 0, selected_line_val, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
 			//starts a capture
 			dcmi_capture_start();
 			//waits for the capture to be done
@@ -236,12 +235,12 @@ static THD_FUNCTION(ProcessImage, arg) {
 		if(verify_consistency()){ 
 		//the intermediate_result is detetcted enough times consecutively to be considered as consistent
 
-			chprintf((BaseSequentialStream *) &SD3, "selected_line_value: %d \n", get_selected_line_value());
+			chprintf((BaseSequentialStream *) &SD3, "selected_line_val: %d \n", get_selected_line_val());
 			announce_consistent_result(intermediate_result);
 			flag[intermediate_result]++;
 
 			announce_flag();
-			incr_selected_line();
+			incr_selected_line_val();
 
 		}
 		nettoyage_de_printemps();
@@ -256,42 +255,27 @@ void process_image_start(void){
 	chThdCreateStatic(waCaptureImage, sizeof(waCaptureImage), NORMALPRIO, CaptureImage, NULL);
 }
 
-void incr_selected_line(void){
+void incr_selected_line_val(void){
 // To avoid iterating through the whole flag
 // We select lines around the three main lines of each known flag
 	
-	if( selected_line_value >= BOTTOM_LINE_VALUE){
-		selected_line_value = TOP_LINE_VALUE;
+	if( selected_line_val >= BOTTOM_LINE_VAL){
+		selected_line_val = TOP_LINE_VAL;
 		empty_flag();
 	}
-	else if(selected_line_value == (TOP_LINE_VALUE + ENOUGH_TOP_LINES)){
-		selected_line_value = MID_LINE_VALUE;
+	else if(selected_line_val == (TOP_LINE_VAL + ENOUGH_TOP_LINES)){
+		selected_line_val = MID_LINE_VAL;
 		empty_flag();
 	}
 	else{
-		selected_line_value += INCREMENT_LINE;
+		selected_line_val += INCREMENT_LINE;
 	}
 }
 
-uint16_t get_selected_line_value(void){
-	return selected_line_value;
+uint16_t get_selected_line_val(void){
+	return selected_line_val;
 }
 
-void toogle_selected_line(void){
-	if(selected_line == TOP_LINE){
-		selected_line = MID_LINE;
-		selected_line_value = MID_LINE_VALUE;
-		detection_envoyable = FALSE;
-		//chprintf((BaseSequentialStream *) &SD3, "toogled top->bottom \n");
-	}
-	else{
-		selected_line = TOP_LINE;
-		selected_line_value = TOP_LINE_VALUE;
-		detection_envoyable = TRUE;
-		//chprintf((BaseSequentialStream *) &SD3, "toogled bottom->top \n");
-	}
-}
-
-void reset_line_value(void){
-	selected_line_value = TOP_LINE_VALUE;
+void reset_line_val(void){
+	selected_line_val = TOP_LINE_VAL;
 }

@@ -5,9 +5,9 @@
 // The line number starts from 0 and ending to PO8030_MAX_HEIGHT - 1. Consult camera/po8030.h
 // But as 2 lines will be used, the value of the first line can be higher than PO8030_MAX_HEIGHT - 2
 #define USED_LINE 200   		// Must be inside [0..478], according to the above explanations
-#define TOP_LINE_VALUE 150	
-#define MID_LINE_VALUE 260			
-#define BOTTOM_LINE_VALUE 420
+#define TOP_LINE_VAL 150	
+#define MID_LINE_VAL 260			
+#define BOTTOM_LINE_VAL 420
 #define INCREMENT_LINE 10
 #define ENOUGH_TOP_LINES (2*INCREMENT_LINE*ENOUGH_COLOR_REPETITION)
 #define AROUND_LINE_VAL
@@ -69,9 +69,8 @@ void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
 
-void incr_selected_line(void);
-uint16_t get_selected_line_value(void);
-void toogle_selected_line(void);
-void reset_line_value(void);
+void incr_selected_line_val(void);
+uint16_t get_selected_line_val(void);
+void reset_line_val(void);
 
 #endif /* PROCESS_IMAGE_H */
