@@ -16,7 +16,7 @@
 #include <audio/play_sound_file.h>
 #include <button.h>
 
-//mini commit pour améliorer l'interface graphique
+//mini commit pour améliorer l'interface graphique: projet_principal_basic
 // commit lundi branche nulle
 
 // In order to be able to use the RGB LEDs and User button
