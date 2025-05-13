@@ -24,8 +24,10 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint16_t flag[SIZE_FLAG] = {0}; //0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
-static uint8_t flag_vtest_opti = 255; // 0b11111111 <=> 3 at each line <=> no color
+static uint16_t flag[SIZE_FLAG] = {0}; 	// 0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
+static uint8_t flag_vtest_opti = 255; 	// 0b11111111 
+										// b7b6: validation, b5b4:BOTTOM_LINE, b3b2:MID_LINE, b1b0: TOP_LINE
+										// At each posistion, the color is encoded in two bits
 
 
 
@@ -72,6 +74,7 @@ void add_for_average(void){
 	}
 }
 
+//==================================================================== MODIFYING FLAG
 void empty_flag(void){
 	for(uint8_t i=0 ; i<=BOTTOM_LINE ; i++){
 		//flag[i] = 0; pdt test nvelle identification flag
@@ -80,18 +83,22 @@ void empty_flag(void){
 	flag[FLAG_VALIDATION] = 0;
 }
 
-void fill_flag_vtest_opti(uint8_t pos, uint8_t result){
-// result = intermediate_rsult considered as consistent = (0, 1, 2, 3, 4)
+void empty_flag_opti(void){
+	flag_vtest_opti = 63;  // 0b00111111 <=> not sendable + "idk for each line_pos"
+}
+
+void fill_flag_vtest_opti(uint8_t line_pos, uint8_t result){
+// at this point, result (0, 1, 2, 3, 4) is considered as consistent
 
 	if(result > 3){
-		result = 3;
+		result = 3;									// so only on 2bits
 	}
 
-	uint8_t mask1 = (3 <<(2*pos)); 			// 0b00000011
-	mask1 = !mask1;							// 0b11001111, ATTENTION c pr pos=2 et pas =3
+	uint8_t mask1 = (3 <<(2*line_pos)); 			// 0b00110000, ATTENTION c pr pos=2 et pas =3
+	mask1 = !mask1;									// 0b11001111
 	flag_vtest_opti = (flag_vtest_opti & mask1);
 
-	uint8_t mask2 = (result << (2*pos));	// 0b00rs0000
+	uint8_t mask2 = (result << (2*line_pos));		// 0b00rs0000
 	flag_vtest_opti = (flag_vtest_opti | mask2);
 
 }
@@ -211,6 +218,33 @@ void announce_flag_vtest(void){
 	}
 }
 
+void announce_flag_opti(void){
+
+	if(flag_vtest_opti >= 128){	
+	// (128 = 0b10000000), b7b6 are the counter that defines wether the flag is valid or not
+	// When b7b6>=2, the flag is valid
+
+		chprintf((BaseSequentialStream *) &SD3, "\n======== flag:");
+
+		uint8_t temp = flag_vtest_opti;
+		temp = (temp & 48);		// 3=0b00000011
+		chprintf((BaseSequentialStream *) &SD3, "TOP: %d", temp);
+
+		temp = flag_vtest_opti;
+		temp = (temp & 12);		// 12=0b00001100
+		temp = (temp>> 2*MID_LINE);
+		chprintf((BaseSequentialStream *) &SD3, "MID: %d", temp);
+
+		temp = flag_vtest_opti;
+		temp = (temp & 48);		// 48=0b00110000
+		temp = (temp>> 2*BOTTOM_LINE);
+		chprintf((BaseSequentialStream *) &SD3, "BOTTOM: %d", temp);
+
+		flag_vtest_opti = (flag_vtest_opti & 63);	// reset the validation
+													// 63 = 0b00111111					
+	}
+}
+
 //==================================================================== MODIFYING SELECTED LINE
 void incr_selected_line_val(void){
 	
@@ -255,9 +289,21 @@ void incr_selected_line_pos(void){
 		case BOTTOM_LINE:
 			selected_line_pos = TOP_LINE;
 			selected_line_val = TOP_LINE_VAL;
+			/*
+			juste pdt l'opti
 			flag[FLAG_VALIDATION] ++;
-			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", flag[FLAG_VALIDATION]);
 			announce_flag_vtest();
+			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", flag[FLAG_VALIDATION]);
+			*/
+			flag_vtest_opti += 64; 	// we add 0b01000000 <=> we increment b7b6. 
+									// b7b6 are the counter that defines wether the flag is valid or not
+			uint8_t temp = flag_vtest_opti;
+			temp = (temp & 192);	// (192 = 0b11000000 
+			temp = (temp>>2*FLAG_VALIDATION);
+
+			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", temp);
+
+			announce_flag_opti();
 			break;
 	}
 }
@@ -341,11 +387,9 @@ static THD_FUNCTION(ProcessImage, arg) {
 			announce_consistent_result(intermediate_result);
 
 			//flag[intermediate_result]++;
-			flag[selected_line_pos] = intermediate_result;
+			//flag[selected_line_pos] = intermediate_result;
 
-			// Ici, pourra carrément faire une fonction qui passe en param la line pos et le result, pour aller modif le flag qui sera dans animation.c
-			// Cette fonction elle vérifiera que le flag est "checkable" et pas en cours de construction. Elle enverra une sem à un thread dans animation.c qui check le flag en cours
-			// Pourrait même avoir un flag juste en 1 seul uint8_t: 2b/pos <=> 4 états possibles /pos 
+			fill_flag_vtest_opti(selected_line_pos, intermediate_result);
 			incr_selected_line_pos();
 			init_consistency();
 

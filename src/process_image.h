@@ -40,7 +40,6 @@ void process_image_start(void);
 
 uint8_t max32(uint32_t* tab);		
 void nettoyage_de_printemps(void);
-void empty_flag(void);
 void add_for_average(void);
 void init_consistency(void);
 void actualise_consistency(uint8_t result);
@@ -55,5 +54,11 @@ void announce_consistent_result(uint8_t consistent_result);
 void announce_flag_v1(void);
 void announce_flag(void);
 void announce_flag_vtest(void);
+void announce_flag_opti(void);
+
+
+void empty_flag(void);
+void empty_flag_opti(void);
+void fill_flag_vtest_opti(uint8_t line_pos, uint8_t result);
 
 #endif /* PROCESS_IMAGE_H */
