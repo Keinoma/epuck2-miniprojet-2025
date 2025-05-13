@@ -8,6 +8,7 @@
 #define TOO_MANY_ATTEMPTS		7	// Experimental value
 #define MEAN_BUFFERS 2				// To detect a colour ->mean over n buffers to avoid errors								
 									// ctrl+F in process_image.c "MEAN_BUFFERmax"
+#define SIZE_FLAG 5					// 0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
 
 #define INCREMENT_LINE 		10		// Experimental value
 #define DELTA_INCREMENT		3		// Exprerimental value
@@ -32,6 +33,7 @@ enum{
 	TOP_LINE,
 	MID_LINE,
 	BOTTOM_LINE,
+	FLAG_VALIDATION,
 };
 
 void process_image_start(void);

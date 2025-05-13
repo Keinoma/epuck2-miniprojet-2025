@@ -24,7 +24,7 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint16_t flag[NB_COLOURS_DETECTABLE] = {0}; //0:red, 1:green, 2:blue, 3:small, 4:idk
+static uint16_t flag[SIZE_FLAG] = {0}; //0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
 static uint8_t flag_vtest_opti = 255; // 0b11111111 <=> 3 at each line <=> no color
 
 
@@ -73,10 +73,11 @@ void add_for_average(void){
 }
 
 void empty_flag(void){
-	for(uint8_t i=0 ; i<NB_COLOURS_DETECTABLE ; i++){
+	for(uint8_t i=0 ; i<=BOTTOM_LINE ; i++){
 		//flag[i] = 0; pdt test nvelle identification flag
 		flag[i] = I_DONT_KNOW;
 	}
+	flag[FLAG_VALIDATION] = 0;
 }
 
 void fill_flag_vtest_opti(uint8_t pos, uint8_t result){
@@ -131,7 +132,7 @@ bool verify_consistency(void){
 
 //==================================================================== ANNOUNCEMENTS
 void announce_consistent_result(uint8_t consistent_result){
-	
+
 	chprintf((BaseSequentialStream *) &SD3, "\n\nselected_line_val: %d \n", get_selected_line_val());
 
 	switch(consistent_result){
@@ -203,8 +204,11 @@ void announce_flag(void){
 
 void announce_flag_vtest(void){
 	
-	chprintf((BaseSequentialStream *) &SD3, "======== flag: %d, %d, %d", flag[0], flag[1], flag[2]);
+	if(flag[FLAG_VALIDATION] >= 2){
 
+		chprintf((BaseSequentialStream *) &SD3, "======== flag: %d, %d, %d", flag[TOP_LINE], flag[MID_LINE], flag[BOTTOM_LINE]);
+		flag[FLAG_VALIDATION] = 0;
+	}
 }
 
 //==================================================================== MODIFYING SELECTED LINE
@@ -251,7 +255,8 @@ void incr_selected_line_pos(void){
 		case BOTTOM_LINE:
 			selected_line_pos = TOP_LINE;
 			selected_line_val = TOP_LINE_VAL;
-			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP \n");
+			flag[FLAG_VALIDATION] ++;
+			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", flag[FLAG_VALIDATION]);
 			announce_flag_vtest();
 			break;
 	}
