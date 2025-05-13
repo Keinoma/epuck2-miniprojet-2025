@@ -16,7 +16,7 @@
 
 static BSEMAPHORE_DECL(image_ready_sem, TRUE);
 
-static line_selection_t selected_line_pos = TOP_LINE;
+static uint8_t selected_line_pos = TOP_LINE;
 static uint16_t selected_line_val = TOP_LINE_VAL;
 
 static uint16_t intensities[NB_COLOURS_DETECTABLE] = {0};
@@ -25,9 +25,13 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
 static uint16_t flag[NB_COLOURS_DETECTABLE] = {0}; //0:red, 1:green, 2:blue, 3:small, 4:idk
+static uint8_t flag_vtest_opti = 255; // 0b11111111 <=> 3 at each line <=> no color
 
 
-uint8_t max3(uint32_t* tab){
+
+
+//==================================================================== MODIFYING ARRAYS
+uint8_t max32(uint32_t* tab){
 	//retourne l'indice d'un array dont la valeur est la plus élevée
 	//si non-applicable, retourne TOO_SMALL ou I_DONT_KNOW
 	
@@ -43,9 +47,13 @@ uint8_t max3(uint32_t* tab){
 	{
 		return LINE_IS_BLUE;	// it's blue
 	}
+	/*
+	pdt test nvelle identification flag
+	
 	else if(tab[0]<THRESHOLD_DIFF && tab[1]<THRESHOLD_DIFF && tab[2]<THRESHOLD_DIFF){
 		return TOO_SMALL;		// intensities too small
 	}
+	*/
 	else{
 		return I_DONT_KNOW; 	// we have an equality or error
 	}
@@ -64,7 +72,67 @@ void add_for_average(void){
 	}
 }
 
+void empty_flag(void){
+	for(uint8_t i=0 ; i<NB_COLOURS_DETECTABLE ; i++){
+		//flag[i] = 0; pdt test nvelle identification flag
+		flag[i] = I_DONT_KNOW;
+	}
+}
+
+void fill_flag_vtest_opti(uint8_t pos, uint8_t result){
+// result = intermediate_rsult considered as consistent = (0, 1, 2, 3, 4)
+
+	if(result > 3){
+		result = 3;
+	}
+
+	uint8_t mask1 = (3 <<(2*pos)); 			// 0b00000011
+	mask1 = !mask1;							// 0b11001111, ATTENTION c pr pos=2 et pas =3
+	flag_vtest_opti = (flag_vtest_opti & mask1);
+
+	uint8_t mask2 = (result << (2*pos));	// 0b00rs0000
+	flag_vtest_opti = (flag_vtest_opti | mask2);
+
+}
+
+//==================================================================== MODIFYING CONSISTENCY
+void init_consistency(void){
+
+	for(uint8_t i = 0 ; i<CONSISTENT_ENOUGH ; i++){
+		consistency[i] = NB_COLOURS_DETECTABLE;
+		// Here is the only place where consistency can containing results = 5
+		// So the last consistent result won't impact the first intermediate_result of the next detection
+	}
+}
+
+void actualise_consistency(uint8_t result){ 
+//	result = 0:red, 1:green, 2:blue, 3:small, 4:idk
+
+	consistency[index_consistency] = result;
+	index_consistency++;
+	if(index_consistency>=(CONSISTENT_ENOUGH)){
+		index_consistency = 0;
+	}
+}
+
+bool verify_consistency(void){
+//	check if many times the same result, to avoid abrupt decision changes
+// 	each value must be = to the previous one
+
+	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){
+		if(consistency[i]!=consistency[i-1]){
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+
+
+//==================================================================== ANNOUNCEMENTS
 void announce_consistent_result(uint8_t consistent_result){
+	
+	chprintf((BaseSequentialStream *) &SD3, "\n\nselected_line_val: %d \n", get_selected_line_val());
 
 	switch(consistent_result){
 		case LINE_IS_RED:
@@ -133,43 +201,73 @@ void announce_flag(void){
 	}
 }
 
-void empty_flag(void){
-	for(uint8_t i=0 ; i<NB_COLOURS_DETECTABLE ; i++){
-		flag[i] = 0;
+void announce_flag_vtest(void){
+	
+	chprintf((BaseSequentialStream *) &SD3, "======== flag: %d, %d, %d", flag[0], flag[1], flag[2]);
+
+}
+
+//==================================================================== MODIFYING SELECTED LINE
+void incr_selected_line_val(void){
+	
+	selected_line_val += INCREMENT_LINE;
+
+	switch(selected_line_pos){
+		case TOP_LINE:
+			if(selected_line_val >= TOP_LINE_LIMIT){ 
+				selected_line_val = TOP_LINE_VAL;
+			}
+			break;
+		
+		case MID_LINE:
+			if(selected_line_val >= MID_LINE_LIMIT){
+				selected_line_val = MID_LINE_VAL;
+			}
+			break;
+		
+		case BOTTOM_LINE:
+			if(selected_line_val >= BOTTOM_LINE_LIMIT){
+				selected_line_val = BOTTOM_LINE_VAL;
+			}
+			break;
 	}
 }
 
-void init_consistency(void){
+void incr_selected_line_pos(void){
 
-	for(uint8_t i = 0 ; i<CONSISTENT_ENOUGH ; i++){
-		consistency[i] = NB_COLOURS_DETECTABLE;
-		// Here is the only place where consistency can containing results = 5
-		// So the last consistent result won't impact the first intermediate_result of the next detection
+	switch(selected_line_pos){
+		case TOP_LINE:
+			selected_line_pos = MID_LINE;
+			selected_line_val = MID_LINE_VAL;
+			chprintf((BaseSequentialStream *) &SD3, "\n\n TOP->MID \n\n");
+			break;
+		
+		case MID_LINE:
+			selected_line_pos = BOTTOM_LINE;
+			selected_line_val = BOTTOM_LINE_VAL;
+			chprintf((BaseSequentialStream *) &SD3, "\n\n MID->BOTTOM \n\n");
+			break;
+		
+		case BOTTOM_LINE:
+			selected_line_pos = TOP_LINE;
+			selected_line_val = TOP_LINE_VAL;
+			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP \n");
+			announce_flag_vtest();
+			break;
 	}
 }
 
-void actualise_consistency(uint8_t result){ 
-//	result = 0:red, 1:green, 2:blue, 3:small, 4:idk
-
-	consistency[index_consistency] = result;
-	index_consistency++;
-	if(index_consistency>=(CONSISTENT_ENOUGH)){
-		index_consistency = 0;
-	}
+void reset_line_val(void){
+	selected_line_val = (TOP_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE);
+	selected_line_pos = TOP_LINE;
 }
 
-bool verify_consistency(void){
-//	check if many times the same result, to avoid abrupt decision changes
-// 	each value must be = to the previous one
-
-	for(uint8_t i=1 ; i<CONSISTENT_ENOUGH ; i++){
-		if(consistency[i]!=consistency[i-1]){
-			return FALSE;
-		}
-	}
-	return TRUE;
+uint16_t get_selected_line_val(void){
+	return selected_line_val;
 }
 
+
+//==================================================================== THREADS
 static THD_WORKING_AREA(waCaptureImage, 256);
 static THD_FUNCTION(CaptureImage, arg) {
 
@@ -184,7 +282,6 @@ static THD_FUNCTION(CaptureImage, arg) {
 
 		chBSemWait(&identifyflag);
 
-			//Takes pixels 0 to IMAGE_BUFFER_SIZE of the lines USED_LINE and USED_LINE + 1 (minimum 2 lines because reasons)
 			po8030_advanced_config(FORMAT_RGB565, 0, selected_line_val, IMAGE_BUFFER_SIZE, 2, SUBSAMPLING_X1, SUBSAMPLING_X1);
 			//starts a capture
 			dcmi_capture_start();
@@ -207,7 +304,8 @@ static THD_FUNCTION(ProcessImage, arg) {
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
 
-			chBSemWait(&image_ready_sem);  
+		chBSemWait(&image_ready_sem);  
+
 			img_buff_ptr = dcmi_get_last_image_ptr();
 
 			for(uint16_t i = 0 ; i < (2 * IMAGE_BUFFER_SIZE) ; i+=2){
@@ -226,24 +324,32 @@ static THD_FUNCTION(ProcessImage, arg) {
 		}}
 
 		// At this point, only the three first index of mean_intensities are fullfilled
-		intermediate_result = max3(mean_intensities);
+		intermediate_result = max32(mean_intensities);
 		// Now, intermediate_result can = (0,1,2,3,4)
 		// 0:red, 1:green, 2:blue, 3:small, 4:idk
 
 		actualise_consistency(intermediate_result);
 
 		if(verify_consistency()){ 
-		//the intermediate_result is detetcted enough times consecutively to be considered as consistent
+		//the intermediate_result was detetcted enough times consecutively, it's now considered as consistent
 
-			chprintf((BaseSequentialStream *) &SD3, "selected_line_val: %d \n", get_selected_line_val());
 			announce_consistent_result(intermediate_result);
-			flag[intermediate_result]++;
 
-			announce_flag();
-			incr_selected_line_val();
+			//flag[intermediate_result]++;
+			flag[selected_line_pos] = intermediate_result;
 
+			// Ici, pourra carrément faire une fonction qui passe en param la line pos et le result, pour aller modif le flag qui sera dans animation.c
+			// Cette fonction elle vérifiera que le flag est "checkable" et pas en cours de construction. Elle enverra une sem à un thread dans animation.c qui check le flag en cours
+			// Pourrait même avoir un flag juste en 1 seul uint8_t: 2b/pos <=> 4 états possibles /pos 
+			incr_selected_line_pos();
+			init_consistency();
+
+			//announce_flag();
 		}
+		
+		incr_selected_line_val();
 		nettoyage_de_printemps();
+		// Here, we don't want to init_consistency because the result isn't consistent yet
 
 		chBSemSignal(&verifystate);
 		chThdYield(); 
@@ -255,27 +361,5 @@ void process_image_start(void){
 	chThdCreateStatic(waCaptureImage, sizeof(waCaptureImage), NORMALPRIO, CaptureImage, NULL);
 }
 
-void incr_selected_line_val(void){
-// To avoid iterating through the whole flag
-// We select lines around the three main lines of each known flag
-	
-	if( selected_line_val >= BOTTOM_LINE_VAL){
-		selected_line_val = TOP_LINE_VAL;
-		empty_flag();
-	}
-	else if(selected_line_val == (TOP_LINE_VAL + ENOUGH_TOP_LINES)){
-		selected_line_val = MID_LINE_VAL;
-		empty_flag();
-	}
-	else{
-		selected_line_val += INCREMENT_LINE;
-	}
-}
 
-uint16_t get_selected_line_val(void){
-	return selected_line_val;
-}
 
-void reset_line_val(void){
-	selected_line_val = TOP_LINE_VAL;
-}

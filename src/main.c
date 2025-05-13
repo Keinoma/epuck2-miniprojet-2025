@@ -108,7 +108,10 @@ int main(void)
 			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 			
 			if (button_is_pressed()) {
-				set_current_state(SEARCH_FLAG);
+
+				chSysLock();
+				set_current_state(PREPARE_NEXT_DETECTION);
+				chSysUnlock();
 			}
 		}
 

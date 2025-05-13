@@ -40,9 +40,13 @@ static THD_FUNCTION(Animation, arg)
 
     while (1)
     {
+        /*
+        pdt test nvelle identification flag
+        
         stopCurrentSoundFile();           
         waitSoundFileHasFinished();                                   
         playSoundFile("greenland.wav", SF_SIMPLE_PLAY); 
+        */
 
         chBSemWait(&animation);
 

@@ -15,7 +15,6 @@
 
 
 static bool enabled_motors = false;
-
 static systime_t time_a = 0;
 static systime_t time_b = 0;
 
@@ -47,8 +46,19 @@ void halt_motors(void){
 	chprintf((BaseSequentialStream *) &SD3, "\n\n halting  \n\n");
 }
 
+void set_enabled_motors(bool enable) {
+	enabled_motors = enable;
+}
 
-//=====================================================================================
+void toogle_enabled_motors() {
+	enabled_motors = !enabled_motors;
+}
+
+void begin_time_measure(void){
+	time_a = chVTGetSystemTime();
+}
+
+//================================================================================
 static THD_WORKING_AREA(waSearchFlag, 256);
 static THD_FUNCTION(SearchFlag, arg) {
 
@@ -67,7 +77,7 @@ static THD_FUNCTION(SearchFlag, arg) {
 			distance_flag = VL53L0X_get_dist_mm();
 			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance_flag);
 
-			if(distance_flag < SEARCH_DIST_MIN)
+			if((distance_flag > 0) && (distance_flag < SEARCH_DIST_MIN))
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
 				begin_time_measure();
@@ -162,14 +172,4 @@ void PrepareNext_start(void) {
 	chThdCreateStatic(waPrepareNext, sizeof(waPrepareNext), NORMALPRIO, PrepareNext, NULL);
 }
 
-void set_enabled_motors(bool enable) {
-	enabled_motors = enable;
-}
 
-void toogle_enabled_motors() {
-	enabled_motors = !enabled_motors;
-}
-
-void begin_time_measure(void){
-	time_a = chVTGetSystemTime();
-}

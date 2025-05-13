@@ -1,17 +1,6 @@
 #ifndef PROCESS_IMAGE_H
 #define PROCESS_IMAGE_H
 
-// Specify the 2 consecutive lines used for tracking the black line
-// The line number starts from 0 and ending to PO8030_MAX_HEIGHT - 1. Consult camera/po8030.h
-// But as 2 lines will be used, the value of the first line can be higher than PO8030_MAX_HEIGHT - 2
-#define USED_LINE 200   		// Must be inside [0..478], according to the above explanations
-#define TOP_LINE_VAL 150	
-#define MID_LINE_VAL 260			
-#define BOTTOM_LINE_VAL 420
-#define INCREMENT_LINE 10
-#define ENOUGH_TOP_LINES (2*INCREMENT_LINE*ENOUGH_COLOR_REPETITION)
-#define AROUND_LINE_VAL
-
 #define NB_COLOURS_DETECTABLE 5		// RED , GREEN, BLUE, TOO_SMALL , I_DONT_KNOW
 #define CONSISTENT_ENOUGH 5			// Experimental value
 #define THRESHOLD_DIFF 15000		// Experimental value
@@ -20,57 +9,49 @@
 #define MEAN_BUFFERS 2				// To detect a colour ->mean over n buffers to avoid errors								
 									// ctrl+F in process_image.c "MEAN_BUFFERmax"
 
-/*
-#define LINE_IS_RED 0
-#define LINE_IS_GREEN 1
-#define LINE_IS_BLUE 2
-#define I_DONT_KNOW 8
-#define TOO_SMALL 7
-*/
+#define INCREMENT_LINE 		10		// Experimental value
+#define DELTA_INCREMENT		3		// Exprerimental value
+#define TOP_LINE_VAL 		150		// Experimental value, according to the distance from the flag
+#define MID_LINE_VAL 		260		// Experimental value, according to the distance from the flag
+#define BOTTOM_LINE_VAL 	420		// Experimental value, according to the distance from the flag
+#define TOP_LINE_LIMIT 		(MID_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)
+#define MID_LINE_LIMIT		(BOTTOM_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)	
+#define BOTTOM_LINE_LIMIT 	(478-INCREMENT_LINE) 	// the camera uses 2 lines, so the limit is 478
+#define ENOUGH_TOP_LINES 	(DELTA_INCREMENT*INCREMENT_LINE*ENOUGH_COLOR_REPETITION)
 
 
 enum{
 	LINE_IS_RED,
 	LINE_IS_GREEN,
 	LINE_IS_BLUE, 
-	TOO_SMALL,
 	I_DONT_KNOW,
+	TOO_SMALL,  // pdt test nvelle identification flag. Mtn, idk=3 et toosmall=4
 };
 
-typedef enum {
-	RED_COLOR,
-	GREEN_COLOR,
-	BLUE_COLOR,
-	DETECT_BIGGEST_INTENSITY,
-} color_detection_t;
-
-typedef enum{
+enum{
 	TOP_LINE,
 	MID_LINE,
 	BOTTOM_LINE,
-} line_selection_t;
+};
 
-
-//extern thread_reference_t refCamera;
-
-float get_distance_cm(void);
-uint16_t get_line_position(void);
 void process_image_start(void);
 
-uint8_t max3(uint32_t* tab);		// version avec thresholds
+uint8_t max32(uint32_t* tab);		
 void nettoyage_de_printemps(void);
-void announce_consistent_result(uint8_t consistent_result);
-void announce_flag_v1(void);
-void announce_flag(void);
 void empty_flag(void);
-
 void add_for_average(void);
 void init_consistency(void);
 void actualise_consistency(uint8_t result);
 bool verify_consistency(void);
 
-void incr_selected_line_val(void);
 uint16_t get_selected_line_val(void);
 void reset_line_val(void);
+void incr_selected_line_val(void);
+void incr_selected_line_pos(void);
+
+void announce_consistent_result(uint8_t consistent_result);
+void announce_flag_v1(void);
+void announce_flag(void);
+void announce_flag_vtest(void);
 
 #endif /* PROCESS_IMAGE_H */
