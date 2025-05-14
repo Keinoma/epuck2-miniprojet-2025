@@ -21,6 +21,7 @@
         "string_view": "c",
         "initializer_list": "c",
         "unordered_map": "c",
-        "play_sound_file.h": "c"
+        "play_sound_file.h": "c",
+        "functional": "c"
     },
 }

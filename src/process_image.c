@@ -25,9 +25,11 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
 static uint16_t flag[SIZE_FLAG] = {0}; 	// 0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
-static uint8_t flag_vtest_opti = 255; 	// 0b11111111 
+static uint8_t flag_vtest_opti = 63; 	// 0b00111111 (= idk for each line pos)
 										// b7b6: validation, b5b4:BOTTOM_LINE, b3b2:MID_LINE, b1b0: TOP_LINE
 										// At each posistion, the color is encoded in two bits
+static uint8_t last_valid_flag = 63;	// 0b00111111 (= idk for each line pos)
+
 
 
 
@@ -39,15 +41,15 @@ uint8_t max32(uint32_t* tab){
 	
 	if((tab[0]-THRESHOLD_DIFF)>tab[1] && (tab[0]-THRESHOLD_DIFF)>tab[2])
 	{
-		return LINE_IS_RED;		// it's red
+		return LINE_IS_RED;							// it's red
 	}
 	else if ((tab[1]-THRESHOLD_DIFF)>tab[0] && (tab[1]-THRESHOLD_DIFF)>tab[2])
 	{
-		return LINE_IS_GREEN;	// it's green
+		return LINE_IS_GREEN;						// it's green
 	}
 	else if ((tab[2]-THRESHOLD_DIFF)>tab[0] && (tab[2]-THRESHOLD_DIFF)>tab[1]) 
 	{
-		return LINE_IS_BLUE;	// it's blue
+		return LINE_IS_BLUE;						// it's blue
 	}
 	/*
 	pdt test nvelle identification flag
@@ -57,7 +59,7 @@ uint8_t max32(uint32_t* tab){
 	}
 	*/
 	else{
-		return I_DONT_KNOW; 	// we have an equality or error
+		return I_DONT_KNOW;		// we have an equality(white, black or grey) or an error
 	}
 }
 
@@ -74,6 +76,10 @@ void add_for_average(void){
 	}
 }
 
+
+
+
+
 //==================================================================== MODIFYING FLAG
 void empty_flag(void){
 	for(uint8_t i=0 ; i<=BOTTOM_LINE ; i++){
@@ -84,24 +90,56 @@ void empty_flag(void){
 }
 
 void empty_flag_opti(void){
-	flag_vtest_opti = 63;  // 0b00111111 <=> not sendable + "idk for each line_pos"
+	flag_vtest_opti = 63;  							// 0b00111111 -> not valid + "idk" for each line_pos
 }
 
-void fill_flag_vtest_opti(uint8_t line_pos, uint8_t result){
-// at this point, result (0, 1, 2, 3, 4) is considered as consistent
+void incr_validation(void){
+	
+	if(flag_vtest_opti < 128){						// if b7b6 <= 1 (else, flag is valid)
 
-	if(result > 3){
-		result = 3;									// so only on 2bits
+		flag_vtest_opti += 64;						// adds 0b01000000
+	}
+	else{
+		last_valid_flag = flag_vtest_opti;
+		flag_vtest_opti = (flag_vtest_opti & 63);	// resets b6 = b7 = 0
+	}
+}
+
+uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val){
+// This function could be directly in build_flag(), 
+// but separating them allows us to change easily the flag format (to uint16_t for ex)
+
+	if(val >= I_DONT_KNOW){							// I_DONT_KNOW = 3
+		val = I_DONT_KNOW;							// keep it only on 2bits
 	}
 
-	uint8_t mask1 = (3 <<(2*line_pos)); 			// 0b00110000, ATTENTION c pr pos=2 et pas =3
-	mask1 = !mask1;									// 0b11001111
-	flag_vtest_opti = (flag_vtest_opti & mask1);
+	uint8_t mask = (3 <<(2*pos)); 					// exemple with pos=2: mask1=0b00110000
+	mask = ~mask;									
+	canevas = (canevas & mask);						// 00 where the val will be written
 
-	uint8_t mask2 = (result << (2*line_pos));		// 0b00rs0000
-	flag_vtest_opti = (flag_vtest_opti | mask2);
+	mask = (val << (2*pos));						// mask2=0b00**0000
+	canevas = (canevas | mask);						// resultwhere the 00 were written
 
+	return canevas;
 }
+
+void build_flag_opti(uint8_t line_pos, uint8_t result){
+// At this point result is considered as consistent
+
+	flag_vtest_opti = write_on_uint8(flag_vtest_opti, line_pos, result);
+
+	/*
+	if(line_pos == BOTTOM_LINE){
+
+		last_valid_flag = flag_vtest_opti;
+		//announce_flag_opti();
+		chSysLock();
+		set_current_state(LINK_FLAG2ANIMATION);
+		chSysUnlock();
+	}
+	*/
+}
+
 
 //==================================================================== MODIFYING CONSISTENCY
 void init_consistency(void){
@@ -137,6 +175,9 @@ bool verify_consistency(void){
 
 
 
+
+
+
 //==================================================================== ANNOUNCEMENTS
 void announce_consistent_result(uint8_t consistent_result){
 
@@ -144,23 +185,23 @@ void announce_consistent_result(uint8_t consistent_result){
 
 	switch(consistent_result){
 		case LINE_IS_RED:
-			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n\n\n");
+			chprintf((BaseSequentialStream *) &SD3, "-----donc RED----- \n");
 			set_rgb_led(LED2, 255, 0, 0);
 			break;
 		case LINE_IS_GREEN:
-			chprintf((BaseSequentialStream *) &SD3, "-----donc GREEN----- \n\n\n");
+			chprintf((BaseSequentialStream *) &SD3, "-----donc GREEN----- \n");
 			set_rgb_led(LED2, 0, 255, 0);
 			break;
 		case LINE_IS_BLUE:
-			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n\n\n");
+			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n");
 			set_rgb_led(LED2, 0, 0, 255);
 			break;
 		case TOO_SMALL:
-			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----  \n\n");
+			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----\n");
 			set_rgb_led(LED2, 20, 20, 20);
 			break;
 		case I_DONT_KNOW:
-			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp-----  \n\n");
+			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp----- \n");
 			set_rgb_led(LED2, 255, 255, 255);
 			break;
 	}
@@ -219,31 +260,69 @@ void announce_flag_vtest(void){
 }
 
 void announce_flag_opti(void){
+// (128 = 0b10000000), b7b6 are the counter that defines wether the flag is valid or not
+// When b7b6>=2, the flag is valid
 
-	if(flag_vtest_opti >= 128){	
-	// (128 = 0b10000000), b7b6 are the counter that defines wether the flag is valid or not
-	// When b7b6>=2, the flag is valid
+	chprintf((BaseSequentialStream *) &SD3, "\n======== flag:");
 
-		chprintf((BaseSequentialStream *) &SD3, "\n======== flag:");
+	uint8_t temp = get_color_TOP(flag_vtest_opti);
+	chprintf((BaseSequentialStream *) &SD3, "TOP: %d", temp);
 
-		uint8_t temp = flag_vtest_opti;
-		temp = (temp & 48);		// 3=0b00000011
-		chprintf((BaseSequentialStream *) &SD3, "TOP: %d", temp);
+	temp = get_color_MID(flag_vtest_opti);
+	chprintf((BaseSequentialStream *) &SD3, "MID: %d", temp);
 
-		temp = flag_vtest_opti;
-		temp = (temp & 12);		// 12=0b00001100
-		temp = (temp>> 2*MID_LINE);
-		chprintf((BaseSequentialStream *) &SD3, "MID: %d", temp);
+	temp = get_color_BOTTOM(flag_vtest_opti);
+	chprintf((BaseSequentialStream *) &SD3, "BOTTOM: %d", temp);
 
-		temp = flag_vtest_opti;
-		temp = (temp & 48);		// 48=0b00110000
-		temp = (temp>> 2*BOTTOM_LINE);
-		chprintf((BaseSequentialStream *) &SD3, "BOTTOM: %d", temp);
-
-		flag_vtest_opti = (flag_vtest_opti & 63);	// reset the validation
-													// 63 = 0b00111111					
-	}
+	flag_vtest_opti = (flag_vtest_opti & 63);	// reset the validation
+												// 63 = 0b00111111				
 }
+
+
+
+//=================================================== GETTERS FOR DIFF PARTS OF THE FLAG
+uint8_t get_color_TOP(uint8_t any_flag){
+
+	uint8_t temp = any_flag;
+	temp = (temp & 3);				// 3=0b00000011
+	
+	return temp;
+}
+
+uint8_t get_color_MID(uint8_t any_flag){
+
+	uint8_t temp = any_flag;
+	temp = (temp & 12);				// 12=0b00001100
+	temp = (temp>> 2*MID_LINE);
+	
+	return temp;
+}
+
+uint8_t get_color_BOTTOM(uint8_t any_flag){
+
+	uint8_t temp = any_flag;
+	temp = (temp & 48);				// 48=0b00110000
+	temp = (temp>> 2*BOTTOM_LINE);
+	
+	return temp;
+}
+
+uint8_t get_VALIDATION(uint8_t any_flag){
+
+	uint8_t temp = any_flag;
+	temp = (temp & 192);			// 192=0b11000000
+	temp = (temp>> 2*FLAG_VALIDATION);
+	
+	return temp;
+}
+
+uint8_t get_last_valid_flag(void){
+
+	return last_valid_flag;
+}
+
+
+
 
 //==================================================================== MODIFYING SELECTED LINE
 void incr_selected_line_val(void){
@@ -289,28 +368,14 @@ void incr_selected_line_pos(void){
 		case BOTTOM_LINE:
 			selected_line_pos = TOP_LINE;
 			selected_line_val = TOP_LINE_VAL;
-			/*
-			juste pdt l'opti
-			flag[FLAG_VALIDATION] ++;
-			announce_flag_vtest();
-			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", flag[FLAG_VALIDATION]);
-			*/
-			flag_vtest_opti += 64; 	// we add 0b01000000 <=> we increment b7b6. 
-									// b7b6 are the counter that defines wether the flag is valid or not
-			uint8_t temp = flag_vtest_opti;
-			temp = (temp & 192);	// (192 = 0b11000000 
-			temp = (temp>>2*FLAG_VALIDATION);
-
-			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP, %d \n", temp);
-
-			announce_flag_opti();
+			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP \n");
 			break;
 	}
 }
 
 void reset_line_val(void){
-	selected_line_val = (TOP_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE);
 	selected_line_pos = TOP_LINE;
+	selected_line_val = TOP_LINE_VAL;
 }
 
 uint16_t get_selected_line_val(void){
@@ -338,6 +403,7 @@ static THD_FUNCTION(CaptureImage, arg) {
 			dcmi_capture_start();
 			//waits for the capture to be done
 			wait_image_ready();
+
 			//signals an image has been captured
 			chBSemSignal(&image_ready_sem);
     }
@@ -354,7 +420,6 @@ static THD_FUNCTION(ProcessImage, arg) {
 
     while(1){
 		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
-
 		chBSemWait(&image_ready_sem);  
 
 			img_buff_ptr = dcmi_get_last_image_ptr();
@@ -384,16 +449,40 @@ static THD_FUNCTION(ProcessImage, arg) {
 		if(verify_consistency()){ 
 		//the intermediate_result was detetcted enough times consecutively, it's now considered as consistent
 
-			announce_consistent_result(intermediate_result);
-
+			announce_consistent_result(intermediate_result); 
 			//flag[intermediate_result]++;
 			//flag[selected_line_pos] = intermediate_result;
+			build_flag_opti(selected_line_pos, intermediate_result);
 
-			fill_flag_vtest_opti(selected_line_pos, intermediate_result);
-			incr_selected_line_pos();
-			init_consistency();
+			// just pr debug l'opti
+			switch(selected_line_pos){	
+				case TOP_LINE:
+					chprintf((BaseSequentialStream *) &SD3, " donc top: %d\n", get_color_TOP(flag_vtest_opti));
+					break;
+				case MID_LINE:
+					chprintf((BaseSequentialStream *) &SD3, " donc mid: %d\n", get_color_MID(flag_vtest_opti));
+					break;
+				case BOTTOM_LINE:
+					chprintf((BaseSequentialStream *) &SD3, " donc bottom: %d\n", get_color_BOTTOM(flag_vtest_opti));
+					break;
+			}
 
-			//announce_flag();
+			chprintf((BaseSequentialStream *) &SD3, " flag opti: %d\n", flag_vtest_opti);
+			chprintf((BaseSequentialStream *) &SD3, " flag valid: %d\n", last_valid_flag);
+
+			if(selected_line_pos == BOTTOM_LINE){
+				last_valid_flag = flag_vtest_opti;
+				chprintf((BaseSequentialStream *) &SD3, " flag opti: %d\n", flag_vtest_opti);
+				chprintf((BaseSequentialStream *) &SD3, " flag valid: %d\n", last_valid_flag);
+				//announce_flag_opti();
+				chSysLock();
+				set_current_state(LINK_FLAG2ANIMATION);
+				chSysUnlock();
+			}
+			else{	
+				incr_selected_line_pos();
+				init_consistency();
+			}
 		}
 		
 		incr_selected_line_val();
@@ -401,7 +490,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 		// Here, we don't want to init_consistency because the result isn't consistent yet
 
 		chBSemSignal(&verifystate);
-		chThdYield(); 
+		chThdYield();
     }
 }
 

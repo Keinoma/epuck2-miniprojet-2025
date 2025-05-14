@@ -61,7 +61,7 @@ int main(void)
     dcmi_start();
 	po8030_start();
 	po8030_set_awb(0);
-	po8030_set_rgb_gain(77, 80, 101);
+	po8030_set_rgb_gain(77, 80, 109); //77, 80, 109
 	//inits the motors
 	motors_init();
 
@@ -82,39 +82,28 @@ int main(void)
 	//sets volume
 	setSoundFileVolume(CURRENT_VOLUME);
 
-	//init color detection mode: see process_image.h for values
-	//the color detection can be controled from plotImage Python code
-	//select_color_detection(BLUE_COLOR);
-
-	//enable motors by default. Can be chnaged from plotImage Python code
 	set_enabled_motors(true);
 
-	//stars the threads for the pi regulator and the processing of the image
 	VL53L0X_start();
 	ManagerFSM_start();
-	SearchFlag_start();
-	FinishRota_start();
-	PrepareNext_start();
+	Movement_start();
 	process_image_start();
-	//turnAround_start();
 	animation_start();
+	LinkFlagToAnimation_start();
+
 	set_current_state(IDLE);
 
 
-    /* Infinite loop: used here for handling control commands sent from plotImage Python code */
     while (1) {
 			
 		if(get_current_state()==IDLE){
 			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 			
-			if (button_is_pressed()) {
-
-				chSysLock();
-				set_current_state(PREPARE_NEXT_DETECTION);
-				chSysUnlock();
+			if (button_is_pressed()){
+				set_current_state(SEARCH_FLAG);
 			}
 		}
-
+		
 		chBSemSignal(&verifystate);
 		chThdYield(); 
     }

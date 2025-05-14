@@ -67,35 +67,29 @@ static THD_FUNCTION(SearchFlag, arg) {
 	
 	uint16_t distance_flag = 0;
 
-
     while(1){	
 		chBSemWait(&searchflag);
 			
-			chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
+			//chprintf((BaseSequentialStream *) &SD3, "\n\n turn  \n\n");
 			rotate_ccw();
 
 			distance_flag = VL53L0X_get_dist_mm();
-			chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance_flag);
+			//chprintf((BaseSequentialStream *) &SD3, "distance: %d mm\n", distance_flag);
 
 			if((distance_flag > 0) && (distance_flag < SEARCH_DIST_MIN))
 			{
 				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
-				begin_time_measure();
-				
+                begin_time_measure();
 				chSysLock();
 				set_current_state(FINISH_ROTATION);
 				chSysUnlock(); 
-			}		
-		
-		chBSemSignal(&verifystate);
-		// when a thread is done with is task and sets the current_state
-		// it will automatically call the Manager's thread
-		chThdYield();
-    }
-}
+			}
 
-void SearchFlag_start(void) {
-	chThdCreateStatic(waSearchFlag, sizeof(waSearchFlag), NORMALPRIO, SearchFlag, NULL);
+		chBSemSignal(&verifystate);
+		chThdYield();
+		// When a thread is done with is task , he sets a new current_state
+		// and call the fsm Manager.
+    }
 }
 
 
@@ -105,7 +99,6 @@ static THD_FUNCTION(FinishRota, arg) {
 
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
-
 	
     while(1){
 
@@ -121,16 +114,12 @@ static THD_FUNCTION(FinishRota, arg) {
 				
 				chSysLock();
 				set_current_state(IDENTIFY_FLAG);
-				chSysUnlock(); 
+				chSysUnlock(); 	
 			}
 
 		chBSemSignal(&verifystate);
 		chThdYield();
     }
-}
-
-void FinishRota_start(void) {
-	chThdCreateStatic(waFinishRota, sizeof(waFinishRota), NORMALPRIO, FinishRota, NULL);
 }
 
 
@@ -146,30 +135,32 @@ static THD_FUNCTION(PrepareNext, arg) {
 		chBSemWait(&preparenext);
 
 			rotate_ccw();
-			init_consistency();
-			empty_flag();
-			reset_line_val();
-        	// So the last consistent decision won't impact the first intermediate_result for the next detection
 			
 			time_b = chVTGetSystemTime();
 
 			if(time_b > (time_a + MS2ST(TIME_PREPARE_NEW))){
 
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
+				chprintf((BaseSequentialStream *) &SD3, "\n\n prepa next  \n\n");
 				halt_motors();
+
+				// these 3 are here so they are called only once
+				empty_flag_opti();
+				reset_line_val();
+				init_consistency();	
 				
 				chSysLock();
 				set_current_state(SEARCH_FLAG);
 				chSysUnlock(); 
 			}
-			
+
 		chBSemSignal(&verifystate);
-		chThdYield();		
+		chThdYield();
     }
 }
 
-void PrepareNext_start(void) {
+
+void Movement_start(void){
 	chThdCreateStatic(waPrepareNext, sizeof(waPrepareNext), NORMALPRIO, PrepareNext, NULL);
+	chThdCreateStatic(waFinishRota, sizeof(waFinishRota), NORMALPRIO, FinishRota, NULL);
+	chThdCreateStatic(waSearchFlag, sizeof(waSearchFlag), NORMALPRIO, SearchFlag, NULL);
 }
-
-

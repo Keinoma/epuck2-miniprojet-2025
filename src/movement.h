@@ -21,9 +21,7 @@
 #define TIME_PREPARE_NEW        1600    //Experimental value
 
 
-void SearchFlag_start(void);
-void FinishRota_start(void);
-void PrepareNext_start(void);
+void Movement_start(void);
 void set_enabled_motors(bool enable);
 void toogle_enabled_motors(void);
 

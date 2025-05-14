@@ -19,6 +19,7 @@
 #define MID_LINE_LIMIT		(BOTTOM_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)	
 #define BOTTOM_LINE_LIMIT 	(478-INCREMENT_LINE) 	// the camera uses 2 lines, so the limit is 478
 #define ENOUGH_TOP_LINES 	(DELTA_INCREMENT*INCREMENT_LINE*ENOUGH_COLOR_REPETITION)
+#define FLAG_VALID			2
 
 
 enum{
@@ -59,6 +60,15 @@ void announce_flag_opti(void);
 
 void empty_flag(void);
 void empty_flag_opti(void);
-void fill_flag_vtest_opti(uint8_t line_pos, uint8_t result);
+void build_flag_opti(uint8_t line_pos, uint8_t result);
+uint8_t get_last_valid_flag(void);
+uint8_t get_color_TOP(uint8_t any_flag);
+uint8_t get_color_MID(uint8_t any_flag);
+uint8_t get_color_BOTTOM(uint8_t any_flag);
+uint8_t get_VALIDATION(uint8_t any_flag);
+void incr_validation(void);
+
+uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val);
+
 
 #endif /* PROCESS_IMAGE_H */
