@@ -143,10 +143,9 @@ static THD_FUNCTION(Animation, arg)
 
 
 
-        // When someone changes current_country, chSysLock & Unlock is always used
+        // Note: OK if someone wanted to change current_country right now, because chSysLock&Unlock would be used
         switch (current_country){
             case CHINA: 
-                /*
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("china.wav", SF_SIMPLE_PLAY);
@@ -162,21 +161,9 @@ static THD_FUNCTION(Animation, arg)
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
-                current_country = NO_COUNTRY;
-                set_current_state(PREPARE_NEXT_DETECTION);
-                begin_time_measure();
-                */
-                clear_leds();
-                set_all_RGB_LED(100, 0, 0);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(100, 0, 0);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(100, 0, 0);
-                chThdSleepMilliseconds(400);
                 break;
 
             case IRAN: 
-                /*
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("iran.wav", SF_SIMPLE_PLAY);
@@ -191,21 +178,9 @@ static THD_FUNCTION(Animation, arg)
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
-                current_country = NO_COUNTRY;
-                set_current_state(PREPARE_NEXT_DETECTION);
-                begin_time_measure();
-                */
-                clear_leds();
-                set_all_RGB_LED(0, 100, 0);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(0, 100, 0);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(0, 100, 0);
-                chThdSleepMilliseconds(400);
                 break;
 
             case LOVERUSSIA: 
-                /*
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 playSoundFile("russia.wav", SF_SIMPLE_PLAY);
@@ -217,37 +192,7 @@ static THD_FUNCTION(Animation, arg)
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
-                current_country = NO_COUNTRY;
-                set_current_state(PREPARE_NEXT_DETECTION);
-                begin_time_measure();
-                */
-                clear_leds();
-                set_all_RGB_LED(0, 0, 100);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(0, 0, 100);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(0, 0, 100);
-                chThdSleepMilliseconds(400);
                 break;
-            /*
-            case GREENLAND: // GREENLAND
-                playSoundFile("greenland.wav", SF_SIMPLE_PLAY);
-
-                go_forward();
-
-                chThdSleepMilliseconds(800);
-
-                halt_motors();
-
-                for (uint8_t j = 0; j < 75; j++)
-                {
-                    set_all_RGB_LED(0, 100, 0);
-                    chThdSleepMilliseconds(200);
-                    set_all_RGB_LED(0, 0, 0);
-                    chThdSleepMilliseconds(200);
-                }
-                break;
-            */
 
             /*
             case CAT:
@@ -265,23 +210,48 @@ static THD_FUNCTION(Animation, arg)
             */
             
             default:  
-                clear_leds();
-                set_all_RGB_LED(50, 50, 50);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(50, 50, 50);
-                chThdSleepMilliseconds(400);
-                set_all_RGB_LED(50, 50, 50);
-                chThdSleepMilliseconds(400);
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                playSoundFile("thinking.wav", SF_SIMPLE_PLAY);
+
+                // Circular animation with LED 1, 3, 5, 7 and RGB LED 2, 4, 6, 8 (set to red)
+                // Turns them on and off in a circular way one by one
+                for (uint8_t i = 0; i < 5; i++)
+                {
+                    set_led(LED1, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED1, 0);
+                    set_rgb_led(LED2, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED2, 0, 0, 0);
+                    set_led(LED3, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED3, 0);
+                    set_rgb_led(LED4, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED4, 0, 0, 0);
+                    set_led(LED5, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED5, 0);
+                    set_rgb_led(LED6, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED6, 0, 0, 0);
+                    set_led(LED7, 1);
+                    chThdSleepMilliseconds(200);
+                    set_led(LED7, 0);
+                    set_rgb_led(LED8, 100, 0, 0);
+                    chThdSleepMilliseconds(200);
+                    set_rgb_led(LED8, 0, 0, 0);
+
+                    i++;
+                }
                 break;
         }
-
-        /*
+        
         stopCurrentSoundFile();
         waitSoundFileHasFinished();
         clear_leds();
-        */
 
-        clear_leds();
         chSysLock();
         set_current_state(PREPARE_NEXT_DETECTION);
         chSysUnlock();
