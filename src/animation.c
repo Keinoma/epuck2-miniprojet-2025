@@ -135,12 +135,15 @@ static THD_FUNCTION(Animation, arg)
                 waitSoundFileHasFinished();
                 playSoundFile("iran.wav", SF_SIMPLE_PLAY);
 
-                for (uint8_t j = 0; j < 11; j++)
+                for (uint8_t j = 0; j < 5; j++)
                 {
                     set_all_RGB_LED(100, 100, 0);
+                    rotate_ccw();
                     chThdSleepMilliseconds(200);
                     set_all_RGB_LED(0, 0, 0);
+                    rotate_cw();
                     chThdSleepMilliseconds(200);
+                    halt_motors();
                 }
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
@@ -150,12 +153,12 @@ static THD_FUNCTION(Animation, arg)
             case LOVERUSSIA: 
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
-                playSoundFile("russia.wav", SF_SIMPLE_PLAY);
+                playSoundFile("russia-anthem.wav", SF_SIMPLE_PLAY);
 
                 set_rgb_led(LED2, 100, 0, 0);
                 set_rgb_led(LED4, 0, 0, 100);
                 set_rgb_led(LED6, 100, 100, 100);
-                chThdSleepMilliseconds(4000);
+                chThdSleepMilliseconds(9000);
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
