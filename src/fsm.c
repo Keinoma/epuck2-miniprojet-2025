@@ -49,17 +49,14 @@ static THD_FUNCTION(ManagerFSM, arg) {
         switch(current_state){ 
 
             case SEARCH_FLAG:
-                //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm search \n\n");
                 chBSemSignal(&searchflag);
                 break;
 
             case FINISH_ROTATION:
-                //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm finish \n\n");
                 chBSemSignal(&finishrota);
                 break;
 
             case IDENTIFY_FLAG:
-                //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm ident \n\n");
                 chBSemSignal(&identifyflag);
                 break;
 
@@ -68,12 +65,10 @@ static THD_FUNCTION(ManagerFSM, arg) {
                 break;
 
             case ANIMATION:
-                //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm anim \n\n");
-                //chBSemSignal(&animation); 
+                //chThdSleepMilliseconds(100); // To release a little bit the load on the CPU
                 break;
 
             case PREPARE_NEXT_DETECTION:
-                //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm prep \n\n");
                 chBSemSignal(&preparenext);
                 break;
         }
