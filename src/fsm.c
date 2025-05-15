@@ -3,7 +3,7 @@
 #include <chprintf.h>
 #include <usbcfg.h>
 #include <camera/po8030.h>
-#include <leds.h>      //RGB LED used for interaction with plotImage Python code
+#include <leds.h>   
 
 #include "process_image.h"
 #include "movement.h"

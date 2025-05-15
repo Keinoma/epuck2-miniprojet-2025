@@ -24,7 +24,6 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint16_t flag[SIZE_FLAG] = {0}; 	// 0:TOP_LINE, 1:MID_LINE, 2:BOTTOM_LINE, 3:FLAG_VALID
 static uint8_t flag_vtest_opti = 63; 	// 0b00111111 (= idk for each line pos)
 										// b7b6: validation, b5b4:BOTTOM_LINE, b3b2:MID_LINE, b1b0: TOP_LINE
 										// At each posistion, the color is encoded in two bits
@@ -36,30 +35,24 @@ static uint8_t last_valid_flag = 63;	// 0b00111111 (= idk for each line pos)
 
 //==================================================================== MODIFYING ARRAYS
 uint8_t max32(uint32_t* tab){
-	//retourne l'indice d'un array dont la valeur est la plus élevée
-	//si non-applicable, retourne TOO_SMALL ou I_DONT_KNOW
+	// For an uint32_t array, return the index at which the highest value is
+	// If non-applicable, retrns I_DONT_KNOW
 	
 	if((tab[0]-THRESHOLD_DIFF)>tab[1] && (tab[0]-THRESHOLD_DIFF)>tab[2])
 	{
-		return LINE_IS_RED;							// it's red
+		return LINE_IS_RED;							
 	}
 	else if ((tab[1]-THRESHOLD_DIFF)>tab[0] && (tab[1]-THRESHOLD_DIFF)>tab[2])
 	{
-		return LINE_IS_GREEN;						// it's green
+		return LINE_IS_GREEN;						
 	}
 	else if ((tab[2]-THRESHOLD_DIFF)>tab[0] && (tab[2]-THRESHOLD_DIFF)>tab[1]) 
 	{
-		return LINE_IS_BLUE;						// it's blue
+		return LINE_IS_BLUE;						
 	}
-	/*
-	pdt test nvelle identification flag
-	
-	else if(tab[0]<THRESHOLD_DIFF && tab[1]<THRESHOLD_DIFF && tab[2]<THRESHOLD_DIFF){
-		return TOO_SMALL;		// intensities too small
-	}
-	*/
 	else{
-		return I_DONT_KNOW;		// we have an equality(white, black or grey) or an error
+		// We have an equality(white, black or grey) or an error
+		return I_DONT_KNOW;		
 	}
 }
 
@@ -81,29 +74,10 @@ void add_for_average(void){
 
 
 //==================================================================== MODIFYING FLAG
-void empty_flag(void){
-	for(uint8_t i=0 ; i<=BOTTOM_LINE ; i++){
-		//flag[i] = 0; pdt test nvelle identification flag
-		flag[i] = I_DONT_KNOW;
-	}
-	flag[FLAG_VALIDATION] = 0;
-}
-
 void empty_flag_opti(void){
 	flag_vtest_opti = 63;  							// 0b00111111 -> not valid + "idk" for each line_pos
 }
 
-void incr_validation(void){
-	
-	if(flag_vtest_opti < 128){						// if b7b6 <= 1 (else, flag is valid)
-
-		flag_vtest_opti += 64;						// adds 0b01000000
-	}
-	else{
-		last_valid_flag = flag_vtest_opti;
-		flag_vtest_opti = (flag_vtest_opti & 63);	// resets b6 = b7 = 0
-	}
-}
 
 uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val){
 // This function could be directly in build_flag(), 
@@ -127,17 +101,6 @@ void build_flag_opti(uint8_t line_pos, uint8_t result){
 // At this point result is considered as consistent
 
 	flag_vtest_opti = write_on_uint8(flag_vtest_opti, line_pos, result);
-
-	/*
-	if(line_pos == BOTTOM_LINE){
-
-		last_valid_flag = flag_vtest_opti;
-		//announce_flag_opti();
-		chSysLock();
-		set_current_state(LINK_FLAG2ANIMATION);
-		chSysUnlock();
-	}
-	*/
 }
 
 
@@ -174,10 +137,6 @@ bool verify_consistency(void){
 }
 
 
-
-
-
-
 //==================================================================== ANNOUNCEMENTS
 void announce_consistent_result(uint8_t consistent_result){
 
@@ -196,10 +155,6 @@ void announce_consistent_result(uint8_t consistent_result){
 			chprintf((BaseSequentialStream *) &SD3, "-----donc BLUE----- \n");
 			set_rgb_led(LED2, 0, 0, 255);
 			break;
-		case TOO_SMALL:
-			chprintf((BaseSequentialStream *) &SD3, "-----intensités trop faibles-----\n");
-			set_rgb_led(LED2, 20, 20, 20);
-			break;
 		case I_DONT_KNOW:
 			chprintf((BaseSequentialStream *) &SD3, "-----donc jsp----- \n");
 			set_rgb_led(LED2, 255, 255, 255);
@@ -207,57 +162,6 @@ void announce_consistent_result(uint8_t consistent_result){
 	}
 }
 
-void announce_flag_v1(void){
-
-	if(flag[MID_LINE] == LINE_IS_RED){
-		chprintf((BaseSequentialStream *) &SD3, "GREENLAND\n"); 
-		return;
-	}
-	else if(flag[MID_LINE] == LINE_IS_BLUE){
-		chprintf((BaseSequentialStream *) &SD3, "RUSSIA\n");
-		return;
-	}
-	else if((flag[TOP_LINE] == LINE_IS_GREEN)){
-		chprintf((BaseSequentialStream *) &SD3, "IRAN\n");
-		return;
-	}
-	else if(flag[TOP_LINE] == LINE_IS_RED){
-		chprintf((BaseSequentialStream *) &SD3, "CHINA\n");
-		return;
-	}
-	else{
-		chprintf((BaseSequentialStream *) &SD3, "idk\n");
-		return;
-	}
-}
-
-void announce_flag(void){
-// In our case, not many flags. One flag/colour
-// This function would grow significantly if we had more flag to detect
-
-	bool is_valid = FALSE;
-	for (uint8_t i = 0; i < NB_COLOURS_DETECTABLE; i++)
-	{
-		is_valid = (((i<TOO_SMALL) && (flag[i] >= ENOUGH_COLOR_REPETITION)) || ((i>LINE_IS_BLUE) && (flag[i] >= TOO_MANY_ATTEMPTS))); 
-
-		if(is_valid){
-			chprintf((BaseSequentialStream *) &SD3, "i %d\n", i);
-
-			set_current_country(i);
-			empty_flag();
-			set_current_state(ANIMATION);
-		}
-	}
-}
-
-void announce_flag_vtest(void){
-	
-	if(flag[FLAG_VALIDATION] >= 2){
-
-		chprintf((BaseSequentialStream *) &SD3, "======== flag: %d, %d, %d", flag[TOP_LINE], flag[MID_LINE], flag[BOTTOM_LINE]);
-		flag[FLAG_VALIDATION] = 0;
-	}
-}
 
 void announce_flag_opti(void){
 // (128 = 0b10000000), b7b6 are the counter that defines wether the flag is valid or not
@@ -325,7 +229,7 @@ uint8_t get_last_valid_flag(void){
 
 
 //==================================================================== MODIFYING SELECTED LINE
-void incr_selected_line_val(void){
+void incr_line_val(void){
 	
 	selected_line_val += INCREMENT_LINE;
 
@@ -350,7 +254,7 @@ void incr_selected_line_val(void){
 	}
 }
 
-void incr_selected_line_pos(void){
+void incr_line_pos(void){
 
 	switch(selected_line_pos){
 		case TOP_LINE:
@@ -419,7 +323,8 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint8_t intermediate_result = 0;
 
     while(1){
-		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){// loop for an average on "MEAN_BUFFERS" buffers
+		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){
+		// Loop for an average on "MEAN_BUFFERS" buffers
 		chBSemWait(&image_ready_sem);  
 
 			img_buff_ptr = dcmi_get_last_image_ptr();
@@ -429,7 +334,6 @@ static THD_FUNCTION(ProcessImage, arg) {
 				intensities[0] = (uint8_t)img_buff_ptr[i] & 0xF8;
 				intensities[1] = (((uint8_t)img_buff_ptr[i] & 0x07) << 5 ) + (((uint8_t)img_buff_ptr[i+1] & 0xE0) >> 3);
 				intensities[2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
-			//	intensities[2] = imageB[i/2] = ((uint8_t)img_buff_ptr[i+1] & 0x1F) << 3;
 
 				add_for_average(); 
 				// 1)	no need to divide: won't save memory & final comparison seeks a maximum either way
@@ -467,25 +371,20 @@ static THD_FUNCTION(ProcessImage, arg) {
 					break;
 			}
 
-			chprintf((BaseSequentialStream *) &SD3, " flag opti: %d\n", flag_vtest_opti);
-			chprintf((BaseSequentialStream *) &SD3, " flag valid: %d\n", last_valid_flag);
-
 			if(selected_line_pos == BOTTOM_LINE){
 				last_valid_flag = flag_vtest_opti;
-				chprintf((BaseSequentialStream *) &SD3, " flag opti: %d\n", flag_vtest_opti);
-				chprintf((BaseSequentialStream *) &SD3, " flag valid: %d\n", last_valid_flag);
 				//announce_flag_opti();
 				chSysLock();
 				set_current_state(LINK_FLAG2ANIMATION);
 				chSysUnlock();
 			}
 			else{	
-				incr_selected_line_pos();
+				incr_line_pos();
 				init_consistency();
 			}
 		}
 		
-		incr_selected_line_val();
+		incr_line_val();
 		nettoyage_de_printemps();
 		// Here, we don't want to init_consistency because the result isn't consistent yet
 

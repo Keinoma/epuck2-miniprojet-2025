@@ -2,7 +2,7 @@
 #include <hal.h>
 #include <chprintf.h>
 #include <usbcfg.h>
-#include <leds.h> //RGB LED used for interaction with plotImage Python code
+#include <leds.h> 
 #include <audio/play_sound_file.h>
 
 #include "process_image.h"
@@ -116,13 +116,8 @@ static THD_FUNCTION(Animation, arg)
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
 
-    uint8_t previous_state;
     while (1)
     {
-        chSysLock();
-        previous_state = get_current_state();
-        chSysUnlock();
-
         // Note: OK if someone wanted to change current_country right now, because chSysLock&Unlock would be used
         switch (current_country){
             case NO_COUNTRY:
@@ -171,7 +166,7 @@ static THD_FUNCTION(Animation, arg)
                 
                 // Animation
                 playSoundFile("iran.wav", SF_SIMPLE_PLAY);
-                for (uint8_t j = 0; j < 8; j++)
+                for (uint8_t j = 0; j < ENOUGH_TO_SEE_IRAN; j++)
                 {
                     set_all_RGB_LED(100, 100, 0);
                     rotate_ccw();

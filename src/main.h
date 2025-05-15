@@ -10,12 +10,11 @@ extern "C" {
 #include <parameter/parameter.h>
 
 
-//constants for the differents parts of the project   10.0=double=8B ///10.0f=float=4B
 #define IMAGE_BUFFER_SIZE		640
 #define HALF_RIGHT (IMAGE_BUFFER_SIZE/2)
 #define WIDTH_SLOPE				5
 #define MIN_LINE_WIDTH			100
-#define CURRENT_VOLUME 5        //valeur entre 5 et 50
+#define CURRENT_VOLUME          8   // Between 5 and 50
 
 /** Robot wide IPC bus. */
 extern messagebus_t bus;

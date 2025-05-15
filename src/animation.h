@@ -1,11 +1,12 @@
 #ifndef ANIMATION_H
 #define ANIMATION_H
 
-#define CHINA_FLAG      0           // red(encoded with 0) on each line     
-#define IRAN_FLAG       13          // 0b 00 00(red) 11(idk) 01(green)
-#define RUSSIA_FLAG     11          // 0b 00 00(red) 01(blue) 11(idk)
+#define CHINA_FLAG              0   // red(encoded with 0) on each line     
+#define IRAN_FLAG               13  // 0b 00 00(red) 11(idk) 01(green)
+#define RUSSIA_FLAG             11  // 0b 00 00(red) 01(blue) 11(idk)
 
-#define STEP_DIMMER_INTENSITY 10    // Experimental
+#define STEP_DIMMER_INTENSITY   10  // Experimental value
+#define ENOUGH_TO_SEE_IRAN      16  // Experimental value
 
 enum{
     NO_COUNTRY, 
