@@ -16,7 +16,6 @@ enum{
 extern binary_semaphore_t searchflag;
 extern binary_semaphore_t finishrota;
 extern binary_semaphore_t identifyflag;
-//extern binary_semaphore_t animation;
 extern binary_semaphore_t preparenext; 
 extern binary_semaphore_t verifystate;
 extern binary_semaphore_t linkF2A;            

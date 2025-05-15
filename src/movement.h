@@ -2,11 +2,10 @@
 #define MOVEMENT_H
 
 #define SEARCH_DIST_MIN         180     // mm, offset included
-#define PXTOCM					1570.0f // Experimental value
-#define SPEED_TURN              150     //Experimental value
-#define SPEED_STRAIGHT          200     //Experimental value
-#define TIME_FINISH_ROTA        300     //Experimental value
-#define TIME_PREPARE_NEW        1600    //Experimental value
+#define SPEED_TURN              150     // Experimental value
+#define SPEED_STRAIGHT          200     // Experimental value
+#define TIME_FINISH_ROTA        300     // Experimental value
+#define TIME_PREPARE_NEW        1600    // Experimental value
 
 
 void Movement_start(void);

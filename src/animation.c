@@ -137,7 +137,7 @@ static THD_FUNCTION(Animation, arg)
                 // Animation
                 playSoundFile("china.wav", SF_SIMPLE_PLAY);
                 set_all_RGB_LED(100, 0, 0);
-                for (uint8_t j = 0; j < 4; j++)
+                for (uint8_t j = 0; j < ENOUGH_TO_SEE_CHINA; j++)
                 {
                     go_forward();
                     chThdSleepMilliseconds(400);
@@ -223,7 +223,7 @@ static THD_FUNCTION(Animation, arg)
                 playSoundFile("thinking.wav", SF_SIMPLE_PLAY);
                 // Circular animation with LED 1, 3, 5, 7 and RGB LED 2, 4, 6, 8 (set to red)
                 // Turns them on and off in a circular way one by one
-                for (uint8_t i = 0; i < 3; i++)
+                for (uint8_t i = 0; i < ENOUGH_TO_SEE_THINKING; i++)
                 {
                     set_led(LED1, 1);
                     chThdSleepMilliseconds(200);

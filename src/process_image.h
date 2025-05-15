@@ -4,7 +4,6 @@
 #define NB_COLOURS_DETECTABLE	4		// RED , GREEN, BLUE , I_DONT_KNOW
 #define CONSISTENT_ENOUGH 		5		// Experimental value
 #define THRESHOLD_DIFF 			15000	// Experimental value
-#define TOO_MANY_ATTEMPTS		7		// Experimental value
 #define MEAN_BUFFERS 			2		// To detect a colour ->mean over n buffers to avoid errors								
 										// ctrl+F in process_image.c "MEAN_BUFFERmax"
 
@@ -13,10 +12,9 @@
 #define TOP_LINE_VAL 			150		// Experimental value, according to the distance from the flag
 #define MID_LINE_VAL 			260		// Experimental value, according to the distance from the flag
 #define BOTTOM_LINE_VAL 		420		// Experimental value, according to the distance from the flag
-#define TOP_LINE_LIMIT 			(MID_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)
-#define MID_LINE_LIMIT			(BOTTOM_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)	
+#define TOP_LINE_LIMIT 			(MID_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)		// To make sure the selected_line_val of one 
+#define MID_LINE_LIMIT			(BOTTOM_LINE_VAL-DELTA_INCREMENT*INCREMENT_LINE)	// position won't have the value of another position
 #define BOTTOM_LINE_LIMIT 		(478-INCREMENT_LINE)	// the camera uses 2 lines, so the limit is 478
-#define FLAG_VALID				2
 
 
 enum{
@@ -30,7 +28,7 @@ enum{
 	TOP_LINE,
 	MID_LINE,
 	BOTTOM_LINE,
-	FLAG_VALIDATION,
+	FLAG_VALIDATION,		// A possible use of the 2 remaining bits
 };	// Each part (2bits) of the flag
 
 //=========================================== FUNCTION ON ARRAYS

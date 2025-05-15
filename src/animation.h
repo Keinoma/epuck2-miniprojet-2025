@@ -7,6 +7,8 @@
 
 #define STEP_DIMMER_INTENSITY   10  // Experimental value
 #define ENOUGH_TO_SEE_IRAN      16  // Experimental value
+#define ENOUGH_TO_SEE_CHINA     4   // Experimental value
+#define ENOUGH_TO_SEE_THINKING  3   // Experimental value
 
 enum{
     NO_COUNTRY, 

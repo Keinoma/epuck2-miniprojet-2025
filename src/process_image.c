@@ -24,10 +24,10 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint8_t flag = 63; 	// 0b00111111 (= idk for each line pos)
+static uint8_t last_valid_flag = 63;	// 0b00111111 (= idk for each line pos)
+static uint8_t flag = 63; 				// 0b00111111 (= idk for each line pos)
 										// b7b6: validation, b5b4:BOTTOM_LINE, b3b2:MID_LINE, b1b0: TOP_LINE
 										// At each posistion, the color is encoded in two bits
-static uint8_t last_valid_flag = 63;	// 0b00111111 (= idk for each line pos)
 
 
 
@@ -83,16 +83,16 @@ uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val){
 // This function could be directly in build_flag(), 
 // but separating them allows us to change easily the flag format (to uint16_t for ex)
 
-	if(val >= I_DONT_KNOW){							// I_DONT_KNOW = 3
-		val = I_DONT_KNOW;							// keep it only on 2bits
+	if(val >= I_DONT_KNOW){					// I_DONT_KNOW = 3
+		val = I_DONT_KNOW;					// keep it only on 2bits
 	}
 
-	uint8_t mask = (3 <<(2*pos)); 					// exemple with pos=2: mask1=0b00110000
+	uint8_t mask = (3 <<(2*pos)); 			// exemple with pos=2: mask1=0b00110000
 	mask = ~mask;									
-	canevas = (canevas & mask);						// 00 where the val will be written
+	canevas = (canevas & mask);				// 00 where the val will be written
 
-	mask = (val << (2*pos));						// mask2=0b00**0000
-	canevas = (canevas | mask);						// resultwhere the 00 were written
+	mask = (val << (2*pos));				// mask2=0b00**0000
+	canevas = (canevas | mask);				// resultwhere the 00 were written
 
 	return canevas;
 }
