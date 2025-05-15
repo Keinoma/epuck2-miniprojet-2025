@@ -163,7 +163,7 @@ void announce_consistent_result(uint8_t consistent_result){
 }
 
 
-void announce_flag_opti(void){
+void announce_flag_opti(void){	// Useful for debug
 // (128 = 0b10000000), b7b6 are the counter that defines wether the flag is valid or not
 // When b7b6>=2, the flag is valid
 
@@ -360,7 +360,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 
 			if(selected_line_pos == BOTTOM_LINE){
 				last_valid_flag = flag;
-				//announce_flag_opti();
+				//announce_flag_opti();		Useful for debug
 				chSysLock();
 				set_current_state(LINK_FLAG2ANIMATION);
 				chSysUnlock();

@@ -24,14 +24,14 @@ enum{
 	LINE_IS_GREEN,
 	LINE_IS_BLUE, 
 	I_DONT_KNOW,
-};
+};	// Each colour detectable
 
 enum{
 	TOP_LINE,
 	MID_LINE,
 	BOTTOM_LINE,
 	FLAG_VALIDATION,
-};
+};	// Each part (2bits) of the flag
 
 //=========================================== FUNCTION ON ARRAYS
 uint8_t max32(uint32_t* tab);		

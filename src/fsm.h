@@ -10,7 +10,7 @@ enum{
     LINK_FLAG2ANIMATION,
     ANIMATION,
     PREPARE_NEXT_DETECTION,
-};
+};  // Each state possible
 
 
 extern binary_semaphore_t searchflag;

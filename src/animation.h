@@ -14,7 +14,7 @@ enum{
     IRAN,
     LOVERUSSIA,
     UNKNOWN,
-};
+};  // Each country possible
 
 void animation_start(void);
 void LinkFlagToAnimation_start(void);
