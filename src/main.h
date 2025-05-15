@@ -15,18 +15,12 @@ extern "C" {
 #define HALF_RIGHT (IMAGE_BUFFER_SIZE/2)
 #define WIDTH_SLOPE				5
 #define MIN_LINE_WIDTH			100
-#define CURRENT_VOLUME 5 //valeur entre 5 et 50
-
-//RGB LED used for interaction with plotImage Python code
-#define USED_RGB_LED            LED4
-#define INTENSITY_RGB_LED       10
+#define CURRENT_VOLUME 5        //valeur entre 5 et 50
 
 /** Robot wide IPC bus. */
 extern messagebus_t bus;
 
 extern parameter_namespace_t parameter_root;
-
-void SendUint8ToComputer(uint8_t* data, uint16_t size);
 
 #ifdef __cplusplus
 }

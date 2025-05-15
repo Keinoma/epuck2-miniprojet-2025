@@ -14,7 +14,7 @@
 BSEMAPHORE_DECL(searchflag, TRUE);
 BSEMAPHORE_DECL(finishrota, TRUE);
 BSEMAPHORE_DECL(identifyflag, TRUE);
-BSEMAPHORE_DECL(animation, TRUE);
+//BSEMAPHORE_DECL(animation, TRUE);
 BSEMAPHORE_DECL(preparenext, TRUE);
 BSEMAPHORE_DECL(verifystate, TRUE);
 BSEMAPHORE_DECL(linkF2A, TRUE);
@@ -27,7 +27,6 @@ static uint8_t current_state = IDLE;
 uint8_t get_current_state(void){
     return current_state;
 }
-
 
 void set_current_state(uint8_t state){
     
@@ -70,7 +69,7 @@ static THD_FUNCTION(ManagerFSM, arg) {
 
             case ANIMATION:
                 //chprintf((BaseSequentialStream *) &SD3, "\n\n fsm anim \n\n");
-                chBSemSignal(&animation); 
+                //chBSemSignal(&animation); 
                 break;
 
             case PREPARE_NEXT_DETECTION:

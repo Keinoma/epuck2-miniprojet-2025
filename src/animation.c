@@ -31,6 +31,26 @@ void set_all_RGB_LED(uint8_t RED, uint8_t GREEN, uint8_t BLUE)
     set_rgb_led(LED8, RED, GREEN, BLUE);
 }
 
+void dims_all_RGB_LED_nsec(uint8_t RED, uint8_t GREEN, uint8_t BLUE, uint8_t sec){
+
+    // Integer division
+    uint8_t sleep_ms = sec*1000/STEP_DIMMER_INTENSITY;  // 1000 because of sec->ms
+    uint8_t decr_r = RED/STEP_DIMMER_INTENSITY;         // could be declared inside the for, but no memory gained
+    uint8_t decr_g = GREEN/STEP_DIMMER_INTENSITY;
+    uint8_t decr_b = BLUE/STEP_DIMMER_INTENSITY;
+
+    for(uint8_t i=0 ; i<STEP_DIMMER_INTENSITY ; i++){
+
+        if((i*decr_r <= RED) && (i*decr_g <= GREEN) && (i*decr_b <= BLUE))
+        {
+            set_all_RGB_LED((RED-decr_r*i), (GREEN-decr_g*i), (BLUE-decr_b*i));
+        }
+        else{
+            set_all_RGB_LED(0,0,0);
+        }
+        chThdSleepMilliseconds(sleep_ms);
+    }
+}
 
 static THD_WORKING_AREA(waLinkFlagToAnimation, 1024); 
 static THD_FUNCTION(LinkFlagToAnimation, arg)
@@ -68,14 +88,14 @@ static THD_FUNCTION(LinkFlagToAnimation, arg)
             
             default:
                 chSysLock();
-                set_current_country(NO_COUNTRY);
+                set_current_country(UNKNOWN);
                 chSysUnlock();
                 chprintf((BaseSequentialStream *) &SD3, "\n linkNo\n");
 
         }
 
         chSysLock();
-        set_current_state(ANIMATION);
+        set_current_state(PREPARE_NEXT_DETECTION);
         chSysUnlock();
         chBSemSignal(&verifystate);
 		chThdYield();
@@ -96,46 +116,62 @@ static THD_FUNCTION(Animation, arg)
     chRegSetThreadName(__FUNCTION__);
     (void)arg;
 
+    uint8_t previous_state;
     while (1)
     {
-        chBSemWait(&animation);
+        chSysLock();
+        previous_state = get_current_state();
+        chSysUnlock();
 
         // Note: OK if someone wanted to change current_country right now, because chSysLock&Unlock would be used
         switch (current_country){
-            case CHINA: 
+            case NO_COUNTRY:
+                // This case corresponds to when the state is "IDLE"
+                dims_all_RGB_LED_nsec(0, 100, 0, 1.5);
+                clear_leds();
+                break;
+                
+            case CHINA:
+                // To wait the end of the emote before starting a new detection
+                chSysLock();
+                set_current_state(ANIMATION); 
+                chSysUnlock();
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
+
+                // Animation
                 playSoundFile("china.wav", SF_SIMPLE_PLAY);
                 set_all_RGB_LED(100, 0, 0);
+                for (uint8_t j = 0; j < 4; j++)
+                {
+                    go_forward();
+                    chThdSleepMilliseconds(400);
+                    go_backward();
+                    chThdSleepMilliseconds(400);
+                }
 
-                go_forward();
-                chThdSleepMilliseconds(400);
-                go_backward();
-                chThdSleepMilliseconds(400);
-                go_forward();
-                chThdSleepMilliseconds(400);
-                go_backward();
-                chThdSleepMilliseconds(400);
-                go_forward();
-                chThdSleepMilliseconds(400);
-                go_backward();
-                chThdSleepMilliseconds(400);
-                go_forward();
-                chThdSleepMilliseconds(400);
-                go_backward();
-                chThdSleepMilliseconds(400);
-                
+                // Preparation for next state
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
+                chSysLock();
+                set_current_country(UNKNOWN);
+                set_current_state(PREPARE_NEXT_DETECTION);
+                chSysUnlock();
+                begin_time_measure();   // The getSystime could only be called here
                 break;
 
             case IRAN: 
+                // To wait the end of the emote before starting a new detection
+                chSysLock();
+                set_current_state(ANIMATION); 
+                chSysUnlock();
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
+                
+                // Animation
                 playSoundFile("iran.wav", SF_SIMPLE_PLAY);
-
-                for (uint8_t j = 0; j < 5; j++)
+                for (uint8_t j = 0; j < 8; j++)
                 {
                     set_all_RGB_LED(100, 100, 0);
                     rotate_ccw();
@@ -145,45 +181,51 @@ static THD_FUNCTION(Animation, arg)
                     chThdSleepMilliseconds(200);
                     halt_motors();
                 }
+
+                // Preparation for next state
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
+                chSysLock();
+                set_current_country(UNKNOWN);
+                set_current_state(PREPARE_NEXT_DETECTION);
+                chSysUnlock();
+                begin_time_measure();   // The getSystime could only be called here, so Lock() not needed
                 break;
 
-            case LOVERUSSIA: 
+            case LOVERUSSIA:
+                // To wait the end of the emote before starting a new detection
+                chSysLock();
+                set_current_state(ANIMATION); 
+                chSysUnlock(); 
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
-                playSoundFile("russia-anthem.wav", SF_SIMPLE_PLAY);
 
+                // Animation
+                playSoundFile("russia-anthem.wav", SF_SIMPLE_PLAY);
                 set_rgb_led(LED2, 100, 0, 0);
                 set_rgb_led(LED4, 0, 0, 100);
                 set_rgb_led(LED6, 100, 100, 100);
                 chThdSleepMilliseconds(9000);
-                stopCurrentSoundFile();
-                waitSoundFileHasFinished();
-                clear_leds();
-                break;
 
-            /*
-            case CAT:
-                stopCurrentSoundFile();           
-                waitSoundFileHasFinished();                                   
-                playSoundFile("2023-G16-1.wav", SF_SIMPLE_PLAY); 
+                // Preparation for next state
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
                 clear_leds();
-                current_country = NO_COUNTRY;
+                chSysLock();
+                set_current_country(UNKNOWN);
                 set_current_state(PREPARE_NEXT_DETECTION);
-                begin_time_measure();
-                chprintf((BaseSequentialStream *) &SD3, "\n animation cat:\n");
+                chSysUnlock();
+                begin_time_measure();   // The getSystime could only be called here
                 break;
-            */
             
-            case NO_COUNTRY:  
+            default:  
+                // In this case, we want to have the animation *during* the other state
                 stopCurrentSoundFile();
                 waitSoundFileHasFinished();
-                playSoundFile("thinking.wav", SF_SIMPLE_PLAY);
 
+                // Animation
+                playSoundFile("thinking.wav", SF_SIMPLE_PLAY);
                 // Circular animation with LED 1, 3, 5, 7 and RGB LED 2, 4, 6, 8 (set to red)
                 // Turns them on and off in a circular way one by one
                 for (uint8_t i = 0; i < 3; i++)
@@ -215,23 +257,24 @@ static THD_FUNCTION(Animation, arg)
 
                     i++;
                 }
+
+                // Preparation for next state
+                // In this case, the state shouldn't be set to "PREPARE_NEXT_DETECTION"
+                stopCurrentSoundFile();
+                waitSoundFileHasFinished();
+                clear_leds();
                 break;
         }
         
+        // Just to be sure
         stopCurrentSoundFile();
         waitSoundFileHasFinished();
         clear_leds();
-                
-        chSysLock();
-        set_current_country(NO_COUNTRY);
-        chSysUnlock();
 
-        chSysLock();
-        set_current_state(PREPARE_NEXT_DETECTION);
-        chSysUnlock();
-        begin_time_measure();
         chBSemSignal(&verifystate);
-        chThdYield();
+
+        // Checks periodically if a new country was detetcted
+        chThdSleepMilliseconds(500);    
     }
 }
 

@@ -15,9 +15,6 @@
 #include <audio/play_melody.h>
 #include <audio/play_sound_file.h>
 #include <button.h>
-
-//mini commit pour l'interface graphique: nouvelle identification flag, pas encore opti
-
 // In order to be able to use the RGB LEDs and User button
 // These funtcions are handled by the ESP32 and the communication with the uC is done via SPI
 #include <spi_comm.h>
@@ -27,13 +24,6 @@
 #include "process_image.h"
 #include "fsm.h"
 #include "animation.h"
-
-void SendUint8ToComputer(uint8_t* data, uint16_t size) 
-{
-	chSequentialStreamWrite((BaseSequentialStream *)&SD3, (uint8_t*)"START", 5);
-	chSequentialStreamWrite((BaseSequentialStream *)&SD3, (uint8_t*)&size, sizeof(uint16_t));
-	chSequentialStreamWrite((BaseSequentialStream *)&SD3, (uint8_t*)data, size);
-}
 
 static void serial_start(void)
 {
@@ -64,26 +54,20 @@ int main(void)
 	po8030_set_rgb_gain(77, 80, 109); //77, 80, 109
 	//inits the motors
 	motors_init();
-
+	set_enabled_motors(true);
 	//starts RGB LEDS and User button managment
 	spi_comm_start();
-
 	//starts DAC
 	dac_start();
-
 	//starts sd card module
 	sdio_start();
     sdio_connect();
-
 	//starts audio modules
 	playMelodyStart();
 	playSoundFileStart();
-
-	//sets volume
 	setSoundFileVolume(CURRENT_VOLUME);
 
-	set_enabled_motors(true);
-
+	// Threads initialisations
 	VL53L0X_start();
 	ManagerFSM_start();
 	Movement_start();
@@ -91,8 +75,9 @@ int main(void)
 	animation_start();
 	LinkFlagToAnimation_start();
 
+	// Just to be sure
 	set_current_state(IDLE);
-
+	set_current_country(NO_COUNTRY);
 
     while (1) {
 			
@@ -100,6 +85,7 @@ int main(void)
 			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 			
 			if (button_is_pressed()){
+				set_current_country(UNKNOWN);
 				set_current_state(SEARCH_FLAG);
 			}
 		}
