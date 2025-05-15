@@ -59,7 +59,7 @@ uint8_t get_color_BOTTOM(uint8_t any_flag);
 uint8_t get_VALIDATION(uint8_t any_flag);
 uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val);
 void empty_flag_opti(void);
-void build_flag_opti(uint8_t line_pos, uint8_t result);
+void build_flag(uint8_t line_pos, uint8_t result);
 
 
 void process_image_start(void);

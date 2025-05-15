@@ -24,7 +24,7 @@ static uint32_t mean_intensities[NB_COLOURS_DETECTABLE] = {0};
 	// uint32_t is enough, ctrl+F in process_image.c "MEAN_BUFFERmax"
 static uint8_t consistency[CONSISTENT_ENOUGH];
 static uint8_t index_consistency = 0;
-static uint8_t flag_vtest_opti = 63; 	// 0b00111111 (= idk for each line pos)
+static uint8_t flag = 63; 	// 0b00111111 (= idk for each line pos)
 										// b7b6: validation, b5b4:BOTTOM_LINE, b3b2:MID_LINE, b1b0: TOP_LINE
 										// At each posistion, the color is encoded in two bits
 static uint8_t last_valid_flag = 63;	// 0b00111111 (= idk for each line pos)
@@ -75,7 +75,7 @@ void add_for_average(void){
 
 //==================================================================== MODIFYING FLAG
 void empty_flag_opti(void){
-	flag_vtest_opti = 63;  							// 0b00111111 -> not valid + "idk" for each line_pos
+	flag = 63;  							// 0b00111111 -> not valid + "idk" for each line_pos
 }
 
 
@@ -97,10 +97,10 @@ uint8_t write_on_uint8(uint8_t canevas, uint8_t pos, uint8_t val){
 	return canevas;
 }
 
-void build_flag_opti(uint8_t line_pos, uint8_t result){
+void build_flag(uint8_t line_pos, uint8_t result){
 // At this point result is considered as consistent
 
-	flag_vtest_opti = write_on_uint8(flag_vtest_opti, line_pos, result);
+	flag = write_on_uint8(flag, line_pos, result);
 }
 
 
@@ -169,16 +169,16 @@ void announce_flag_opti(void){
 
 	chprintf((BaseSequentialStream *) &SD3, "\n======== flag:");
 
-	uint8_t temp = get_color_TOP(flag_vtest_opti);
+	uint8_t temp = get_color_TOP(flag);
 	chprintf((BaseSequentialStream *) &SD3, "TOP: %d", temp);
 
-	temp = get_color_MID(flag_vtest_opti);
+	temp = get_color_MID(flag);
 	chprintf((BaseSequentialStream *) &SD3, "MID: %d", temp);
 
-	temp = get_color_BOTTOM(flag_vtest_opti);
+	temp = get_color_BOTTOM(flag);
 	chprintf((BaseSequentialStream *) &SD3, "BOTTOM: %d", temp);
 
-	flag_vtest_opti = (flag_vtest_opti & 63);	// reset the validation
+	flag = (flag & 63);	// reset the validation
 												// 63 = 0b00111111				
 }
 
@@ -323,8 +323,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 	uint8_t intermediate_result = 0;
 
     while(1){
-		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){
-		// Loop for an average on "MEAN_BUFFERS" buffers
+		for(uint8_t j = 0; j<MEAN_BUFFERS; j++){	// Loop for an average on "MEAN_BUFFERS" buffers
 		chBSemWait(&image_ready_sem);  
 
 			img_buff_ptr = dcmi_get_last_image_ptr();
@@ -356,23 +355,11 @@ static THD_FUNCTION(ProcessImage, arg) {
 			announce_consistent_result(intermediate_result); 
 			//flag[intermediate_result]++;
 			//flag[selected_line_pos] = intermediate_result;
-			build_flag_opti(selected_line_pos, intermediate_result);
 
-			// just pr debug l'opti
-			switch(selected_line_pos){	
-				case TOP_LINE:
-					chprintf((BaseSequentialStream *) &SD3, " donc top: %d\n", get_color_TOP(flag_vtest_opti));
-					break;
-				case MID_LINE:
-					chprintf((BaseSequentialStream *) &SD3, " donc mid: %d\n", get_color_MID(flag_vtest_opti));
-					break;
-				case BOTTOM_LINE:
-					chprintf((BaseSequentialStream *) &SD3, " donc bottom: %d\n", get_color_BOTTOM(flag_vtest_opti));
-					break;
-			}
+			build_flag(selected_line_pos, intermediate_result);
 
 			if(selected_line_pos == BOTTOM_LINE){
-				last_valid_flag = flag_vtest_opti;
+				last_valid_flag = flag;
 				//announce_flag_opti();
 				chSysLock();
 				set_current_state(LINK_FLAG2ANIMATION);
