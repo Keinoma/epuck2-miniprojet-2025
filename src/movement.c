@@ -43,7 +43,6 @@ void go_backward(void){
 void halt_motors(void){
 	right_motor_set_speed(0);
 	left_motor_set_speed(0);
-	chprintf((BaseSequentialStream *) &SD3, "\n\n halting  \n\n");
 }
 
 void set_enabled_motors(bool enable) {
@@ -78,7 +77,6 @@ static THD_FUNCTION(SearchFlag, arg) {
 
 			if((distance_flag > 0) && (distance_flag < SEARCH_DIST_MIN))
 			{
-				chprintf((BaseSequentialStream *) &SD3, "\n\n stop search  \n\n");
                 begin_time_measure();
 				chSysLock();
 				set_current_state(FINISH_ROTATION);
@@ -109,7 +107,6 @@ static THD_FUNCTION(FinishRota, arg) {
 
 			if(time_b > (time_a + MS2ST(TIME_FINISH_ROTA))){
 
-				chprintf((BaseSequentialStream *) &SD3, "\n\n rota finished  \n\n");
 				halt_motors();
 				
 				chSysLock();
@@ -140,7 +137,6 @@ static THD_FUNCTION(PrepareNext, arg) {
 
 			if(time_b > (time_a + MS2ST(TIME_PREPARE_NEW))){
 
-				chprintf((BaseSequentialStream *) &SD3, "\n\n prepa next  \n\n");
 				halt_motors();
 
 				// these 3 are here so they are called only once

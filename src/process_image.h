@@ -45,9 +45,11 @@ void reset_line_val(void);
 void incr_line_val(void);
 void incr_line_pos(void);
 
+/*
 //========================================================= PRINTS
 void announce_consistent_result(uint8_t consistent_result);
 void announce_flag_opti(void);
+*/
 
 //=============================================== FUNCTION ON FLAG
 uint8_t get_last_valid_flag(void);

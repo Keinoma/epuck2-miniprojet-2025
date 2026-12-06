@@ -69,28 +69,24 @@ static THD_FUNCTION(LinkFlagToAnimation, arg)
                 chSysLock();
                 set_current_country(CHINA);
                 chSysUnlock();
-                chprintf((BaseSequentialStream *) &SD3, "\n linkCh\n");
                 break;
 
             case IRAN_FLAG:
                 chSysLock();
                 set_current_country(IRAN);
                 chSysUnlock();
-                chprintf((BaseSequentialStream *) &SD3, "\n linkIr\n");
                 break;
             
             case RUSSIA_FLAG:
                 chSysLock();
                 set_current_country(LOVERUSSIA);
                 chSysUnlock();
-                chprintf((BaseSequentialStream *) &SD3, "\n linkRu\n");
                 break;
             
             default:
                 chSysLock();
                 set_current_country(UNKNOWN);
                 chSysUnlock();
-                chprintf((BaseSequentialStream *) &SD3, "\n linkNo\n");
 
         }
 

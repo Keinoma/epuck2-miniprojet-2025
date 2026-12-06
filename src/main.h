@@ -14,7 +14,7 @@ extern "C" {
 #define HALF_RIGHT (IMAGE_BUFFER_SIZE/2)
 #define WIDTH_SLOPE				5
 #define MIN_LINE_WIDTH			100
-#define CURRENT_VOLUME          8   // Between 5 and 50
+#define CURRENT_VOLUME          45   // Between 5 and 50
 
 /** Robot wide IPC bus. */
 extern messagebus_t bus;

@@ -82,7 +82,6 @@ int main(void)
     while (1) {
 			
 		if(get_current_state()==IDLE){
-			chprintf((BaseSequentialStream *) &SD3, "\n\n ready new flag  \n\n");
 			
 			if (button_is_pressed()){
 				set_current_country(UNKNOWN);

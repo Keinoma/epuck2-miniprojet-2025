@@ -136,7 +136,7 @@ bool verify_consistency(void){
 	return TRUE;
 }
 
-
+/*
 //==================================================================== ANNOUNCEMENTS
 void announce_consistent_result(uint8_t consistent_result){
 
@@ -182,6 +182,7 @@ void announce_flag_opti(void){	// Useful for debug
 												// 63 = 0b00111111				
 }
 
+*/
 
 
 //=================================================== GETTERS FOR DIFF PARTS OF THE FLAG
@@ -260,19 +261,16 @@ void incr_line_pos(void){
 		case TOP_LINE:
 			selected_line_pos = MID_LINE;
 			selected_line_val = MID_LINE_VAL;
-			chprintf((BaseSequentialStream *) &SD3, "\n\n TOP->MID \n\n");
 			break;
 		
 		case MID_LINE:
 			selected_line_pos = BOTTOM_LINE;
 			selected_line_val = BOTTOM_LINE_VAL;
-			chprintf((BaseSequentialStream *) &SD3, "\n\n MID->BOTTOM \n\n");
 			break;
 		
 		case BOTTOM_LINE:
 			selected_line_pos = TOP_LINE;
 			selected_line_val = TOP_LINE_VAL;
-			chprintf((BaseSequentialStream *) &SD3, "\n\n BOTTOM->TOP \n");
 			break;
 	}
 }
@@ -288,7 +286,7 @@ uint16_t get_selected_line_val(void){
 
 
 //==================================================================== THREADS
-static THD_WORKING_AREA(waCaptureImage, 256);
+static THD_WORKING_AREA(waCaptureImage, 1024);
 static THD_FUNCTION(CaptureImage, arg) {
 
     chRegSetThreadName(__FUNCTION__);
@@ -352,7 +350,7 @@ static THD_FUNCTION(ProcessImage, arg) {
 		if(verify_consistency()){ 
 		//the intermediate_result was detetcted enough times consecutively, it's now considered as consistent
 
-			announce_consistent_result(intermediate_result); 
+			//announce_consistent_result(intermediate_result); 
 			//flag[intermediate_result]++;
 			//flag[selected_line_pos] = intermediate_result;
 
